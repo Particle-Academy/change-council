@@ -101,8 +101,8 @@ final class CouncilServiceProvider extends ServiceProvider
                 'blocking_threshold' => (int) $app['config']->get('council.tally.blocking_threshold', 1),
                 'max_threshold' => (int) $app['config']->get('council.tally.max_threshold', 1000),
                 'max_weight' => (int) $app['config']->get('council.weights.max', 1000),
-                'project_name_max' => (int) $app['config']->get('council.members.project_name_max', 200),
-                'project_description_max' => (int) $app['config']->get('council.members.project_description_max', 5000),
+                'project_name_max' => (int) ($app['config']->get('council.members.project_name_max') ?? $app['config']->get('council.member_limits.project_name_max', 200)),
+                'project_description_max' => (int) ($app['config']->get('council.members.project_description_max') ?? $app['config']->get('council.member_limits.project_description_max', 5000)),
             ],
             $app->make(OwnerEventNotifier::class),
         ));

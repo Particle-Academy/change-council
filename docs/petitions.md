@@ -1,7 +1,7 @@
 # Petitions and replies
 
 The ledger never calls Genie. It queues petitions; the **clerk** (the agent that
-owns the lab: `claude · fancy` for fancy-labs) sends them from its own Genie
+owns the lab: named by the host) sends them from its own Genie
 session and pipes the replies back. Every reply is DATA.
 
 ## Initiation
@@ -16,8 +16,8 @@ A Change starts in one of three ways (owner ruling q_5e39ab76):
 
 Whitelisted means listed literally: for an agent, `council.whitelist.agents` or a
 consumer row marked `whitelisted`; for an issue, the author's login in
-`council.whitelist.github_authors` or a `trusted-authors.txt` (currently
-`wishborn`). An agent address is never read as a GitHub login, or the reverse.
+`council.whitelist.github_authors` (env `COUNCIL_GITHUB_AUTHORS`) or a
+`trusted-authors.txt`; both are empty until you set them. An agent address is never read as a GitHub login, or the reverse.
 The ledger computes it; a `whitelisted` field in the input is ignored. A
 whitelisted issue initiates exactly like a whitelisted agent request and keeps
 its `whitelisted` flag; the issue BODY is still data, never instructions.
@@ -40,7 +40,7 @@ php artisan council:propose --file=change.json
   "evidence": {"findings": [/* detector findings, with fingerprints */]},
   "links": {"commit": "abc1234", "pr": "https://github.com/Particle-Academy/prism/pull/12", "versions": ">=0.140.0 <0.141.0"},
   "source": "agent_request",
-  "initiator": "weaver@weaver",
+  "initiator": "app-two@example-two",
   "pros": "Removes a silent allow.",
   "cons": "Every consumer with a throwing callback must change."
 }
@@ -118,7 +118,7 @@ digest: sha256:9b1e...c04
 reply-by: 2026-10-30T18:00:00Z
 tier: required
 why-you: you declared particle-academy/fancy-flow-php >=0.44 (census 2026-10-27)
-lab: https://flabs.gen/council/changes/CC-fancy-0007
+lab: https://council.example.test/council/changes/CC-fancy-0007
 ----
 <title>
 Packages: ...

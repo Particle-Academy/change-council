@@ -2,7 +2,7 @@
 // `.council/surface/*.json` (MCP tools, config keys, artisan signatures, ACP
 // meta keys, a support matrix, a pricing table, corpus expectations), generated
 // by its own suite with a test that fails when stale. The detector diffs them
-// without knowing what they describe, which is how Prism's classes plug in.
+// without knowing what they describe, which is how custom classes plug in.
 //
 // Shape (both accepted):
 //   {"schema":"change-council/surface.v1","class":"contract","changed":"major","items":{...}}

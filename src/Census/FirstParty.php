@@ -11,7 +11,7 @@ namespace ChangeCouncil\Census;
  *     'first_party' => [
  *         'composer' => ['patterns' => ['particle-academy/*']],
  *         'npm' => ['patterns' => ['@particle-academy/*']],
- *         'pypi' => ['patterns' => ['prism-ai-*'], 'names' => ['prism-conformance']],
+ *         'pypi' => ['patterns' => ['example-ai-*'], 'names' => ['example-conformance']],
  *     ]
  *
  * A pattern is NOT a regex. It is an exact name, or a literal prefix followed
@@ -169,7 +169,7 @@ final class FirstParty
             $star = strpos($pattern, '*');
             $literal = $star === false ? $pattern : substr($pattern, 0, -1);
             if ($star !== false && $star !== strlen($pattern) - 1) {
-                throw self::invalid($at, 'may hold one `*`, only at the end (a prefix like `prism-ai-*`); it is not a regex');
+                throw self::invalid($at, 'may hold one `*`, only at the end (a prefix like `example-ai-*`); it is not a regex');
             }
             if ($literal === '') {
                 throw self::invalid($at, 'needs a literal prefix before `*`; a bare `*` would make every package first-party');

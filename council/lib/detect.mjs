@@ -1,5 +1,5 @@
 // The detector: one deterministic pass over two git refs, the same code in a
-// local pre-push hook, in our CI and in Prism's Actions-only flow.
+// local pre-push hook, in our CI and in an Actions-only flow.
 //
 // It is a FLOOR, not a ceiling. A behaviour change behind an unchanged
 // signature is invisible to every extractor here; only a CHANGELOG marker, a

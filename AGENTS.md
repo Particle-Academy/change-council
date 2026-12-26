@@ -23,6 +23,17 @@ php artisan council:seed-consumers
   PATH for the PHP API comparison. It is not published to npm; CI fetches it
   pinned by SHA and content hash (see [docs/ci.md](docs/ci.md)).
 
+**Members:** the package ships none. Set `council.members`, or point
+`COUNCIL_MEMBERS_FILE` (`council.members_file`; absolute, or relative to the
+app's base path) at a JSON list of the same rows. Only `address` is required:
+
+```json
+[{"address": "app-one@example-one", "packages": [{"ecosystem": "npm", "name": "@example/widgets"}]}]
+```
+
+With neither set, `council:seed-consumers` says nothing is configured and seeds
+nothing. A missing file or a bad row throws.
+
 The full walkthrough is [docs/laravel-quickstart.md](docs/laravel-quickstart.md).
 
 ## Find it on the Fancy MCP server
@@ -60,6 +71,8 @@ Council::routes();
 
 ## Traps
 
+- **No member, whitelisted agent or trusted GitHub author is built in.** Set
+  `council.members`, `COUNCIL_WHITELIST_AGENTS` and `COUNCIL_GITHUB_AUTHORS`.
 - **Every route answers 403 until you register an authorizer.** An empty
   `COUNCIL_OWNERS` allows nobody. Never grant `view` to "any signed-in user".
 - **No artisan command can record an owner decision.** Approve, reject,

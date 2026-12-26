@@ -14,7 +14,7 @@ use ChangeCouncil\Models\Consumer;
 
 beforeEach(function (): void {
     councilApp();
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
 });
 
 function writeTemp(string $content): string
@@ -41,10 +41,10 @@ test('council:propose by a non-whitelisted agent reports awaiting_owner', functi
 
 test('council:ingest takes a pasted reply plus the Genie sender, and a raw Genie message', function (): void {
     $change = propose();
-    $petition = petitionFor($change, 'moic@moic-suite');
+    $petition = petitionFor($change, 'app-one@example-one');
 
-    $pasted = runCommand('council:ingest', ['--from' => 'moic@moic-suite', '--message-id' => 'm-1', '--file' => writeTemp(replyText($petition))]);
-    $genie = runCommand('council:ingest', ['--genie-json' => true, '--file' => writeTemp(json_encode(['id' => 'm-2', 'from' => 'moic@moic-suite', 'at' => '2026-10-27T12:00:00Z', 'text' => replyText($petition, ['verdict' => 'abstain', 'reason' => 'n/a'])]))]);
+    $pasted = runCommand('council:ingest', ['--from' => 'app-one@example-one', '--message-id' => 'm-1', '--file' => writeTemp(replyText($petition))]);
+    $genie = runCommand('council:ingest', ['--genie-json' => true, '--file' => writeTemp(json_encode(['id' => 'm-2', 'from' => 'app-one@example-one', 'at' => '2026-10-27T12:00:00Z', 'text' => replyText($petition, ['verdict' => 'abstain', 'reason' => 'n/a'])]))]);
 
     expect($pasted)->toContain('counted')
         ->and($genie)->toContain('counted')
@@ -53,7 +53,7 @@ test('council:ingest takes a pasted reply plus the Genie sender, and a raw Genie
 
 test('council:ingest without a sender is refused: the sender is never taken from the text', function (): void {
     $change = propose();
-    [$code, $out] = runCommandWithCode('council:ingest', ['--file' => writeTemp(replyText(petitionFor($change, 'moic@moic-suite')))]);
+    [$code, $out] = runCommandWithCode('council:ingest', ['--file' => writeTemp(replyText(petitionFor($change, 'app-one@example-one')))]);
 
     expect($code)->toBe(2)
         ->and($out)->toContain('--from');
@@ -61,7 +61,7 @@ test('council:ingest without a sender is refused: the sender is never taken from
 
 test('council:tally closes due rounds; council:status shows the state', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite');
+    vote($change, 'app-one@example-one');
 
     runCommand('council:tally');
 
@@ -129,7 +129,7 @@ test('running every command with owner-shaped flags records no owner decision', 
 
 test('council:export writes the signed record into the target repo', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite');
+    vote($change, 'app-one@example-one');
     ledger()->tally();
     $dir = sys_get_temp_dir().'/council-export-'.bin2hex(random_bytes(4));
     mkdir($dir);
@@ -154,7 +154,7 @@ test('council:detect runs the SAME node check.mjs and can open a Change from its
     $git('commit -q -am two');
 
     $report = json_decode(runCommand('council:detect', ['--repo' => $repo, '--json' => true]), true);
-    $opened = runCommand('council:detect', ['--repo' => $repo, '--propose' => true, '--initiator' => 'fancy@fancy-agi', '--package' => 'composer:particle-academy/prism', '--approach' => 'Raise the PHP floor in 0.141.']);
+    $opened = runCommand('council:detect', ['--repo' => $repo, '--propose' => true, '--initiator' => 'maintainer@example-home', '--package' => 'composer:particle-academy/prism', '--approach' => 'Raise the PHP floor in 0.141.']);
 
     $change = Change::query()->first();
     expect($report['summary']['major'])->toBe(1)
@@ -165,53 +165,51 @@ test('council:detect runs the SAME node check.mjs and can open a Change from its
         ->and($change->evidence['detector']['version'])->toBe('0.1.0');
 });
 
-test('council:seed-consumers seeds the known consumers, escalate by default, MOIC with its four Prism packages', function (): void {
+/** Three neutral members, as a host would name its own. */
+function seededMembers(): array
+{
+    return [
+        ['address' => 'app-one@example-one', 'packages' => [
+            ['ecosystem' => 'composer', 'name' => 'particle-academy/prism', 'constraint' => '0.131.0'],
+        ], 'watches' => [['ecosystem' => 'composer', 'name' => 'particle-academy/prism-memory']]],
+        ['address' => 'app-three@example-two', 'source' => 'inferred', 'packages' => [['ecosystem' => 'npm', 'name' => '@particle-academy/react-fancy']]],
+        ['address' => 'app-six@example-six', 'packages' => [['ecosystem' => 'npm', 'name' => '@particle-academy/fancy-compliance-ui']]],
+        ['address' => 'internal-app', 'source' => 'lockfile', 'internal' => true],
+    ];
+}
+
+test('council:seed-consumers seeds the configured members, escalate by default', function (): void {
     Consumer::query()->delete();
+    app('config')->set('council.members', seededMembers());
 
-    runCommand('council:seed-consumers');
+    expect(runCommand('council:seed-consumers'))->toContain('4 created, 0 updated');
 
-    $moic = Consumer::query()->where('address', 'moic@moic-suite')->first();
-    $names = array_column($moic->packages, 'name');
-    expect($names)->toContain('particle-academy/prism', 'particle-academy/prism-harness', 'particle-academy/prism-opentelemetry', 'particle-academy/prism-perplexity')
-        ->and(collect($moic->packages)->firstWhere('name', 'particle-academy/prism')['constraint'])->toBe('0.131.0')
-        ->and(array_column($moic->watches, 'name'))->toContain('particle-academy/prism-memory')
+    $appOne = Consumer::query()->where('address', 'app-one@example-one')->first();
+    expect($appOne->packages[0]['constraint'])->toBe('0.131.0')
+        ->and(array_column($appOne->watches, 'name'))->toContain('particle-academy/prism-memory')
         ->and(Consumer::query()->pluck('silence_policy')->unique()->values()->all())->toBe(['escalate'])
-        ->and(Consumer::query()->pluck('address')->all())->toContain('tynn@tynn', 'miapa@maipa', 'weaver@weaver', 'guardcard@guardcard-net', 'b-mo-fluid@ps-mapper')
-        ->and(Consumer::query()->pluck('address')->all())->not->toContain('tribeshare@tribetrip')
-        ->and(Consumer::query()->where('internal', true)->pluck('address')->all())->toContain('px-ui-sandbox', 'fancy-starter-kit', 'fancy-labs');
+        ->and(Consumer::query()->where('internal', true)->pluck('address')->all())->toBe(['internal-app']);
 });
 
 test('re-seeding is idempotent and never overwrites an owner-set silence policy', function (): void {
     Consumer::query()->delete();
+    app('config')->set('council.members', seededMembers());
     runCommand('council:seed-consumers');
-    ledger()->setSilencePolicy('tynn@tynn', 'proceed_and_notify', 'owner@example.com');
+    ledger()->setSilencePolicy('app-three@example-two', 'proceed_and_notify', 'owner@example.com');
     $count = Consumer::query()->count();
 
-    runCommand('council:seed-consumers');
-
-    expect(Consumer::query()->count())->toBe($count)
-        ->and(Consumer::query()->where('address', 'tynn@tynn')->value('silence_policy'))->toBe('proceed_and_notify')
+    expect(runCommand('council:seed-consumers'))->toContain('0 created, 0 updated')
+        ->and(Consumer::query()->count())->toBe($count)
+        ->and(Consumer::query()->where('address', 'app-three@example-two')->value('silence_policy'))->toBe('proceed_and_notify')
         ->and(count(ConsumerSeed::rows()))->toBe($count);
 });
 
-test('council:seed-consumers adds PS Mapper (b-mo) as a declared member of the four packages it uses', function (): void {
+test('a seeded member is a required voter on a package it declares', function (): void {
     Consumer::query()->delete();
-
+    app('config')->set('council.members', seededMembers());
     runCommand('council:seed-consumers');
 
-    $bmo = Consumer::query()->where('address', 'b-mo-fluid@ps-mapper')->first();
-    expect($bmo)->not->toBeNull()
-        ->and($bmo->source)->toBe('declared')
-        ->and($bmo->internal)->toBeFalse()
-        ->and($bmo->silence_policy)->toBe('escalate')
-        ->and(array_map(fn (array $p) => $p['ecosystem'].':'.$p['name'], $bmo->packages))->toBe([
-            'npm:@particle-academy/react-fancy',
-            'npm:@particle-academy/fancy-compliance-ui',
-            'composer:particle-academy/fancy-compliance',
-            'npm:@particle-academy/agent-integrations',
-        ]);
-
-    // A Change to fancy-compliance-ui petitions b-mo as a required voter.
     $change = propose(['packages' => [['ecosystem' => 'npm', 'name' => '@particle-academy/fancy-compliance-ui']]]);
-    expect(petitionFor($change, 'b-mo-fluid@ps-mapper')->tier)->toBe('required');
+
+    expect(petitionFor($change, 'app-six@example-six')->tier)->toBe('required');
 });

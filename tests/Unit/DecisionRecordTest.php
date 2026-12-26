@@ -15,9 +15,9 @@ use ChangeCouncil\Support\CanonicalJson;
 
 beforeEach(function (): void {
     councilApp();
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     $this->change = propose();
-    vote($this->change, 'moic@moic-suite');
+    vote($this->change, 'app-one@example-one');
     ledger()->tally();
     $this->records = app(DecisionRecords::class);
     $this->dir = sys_get_temp_dir().'/council-repo-'.bin2hex(random_bytes(4));

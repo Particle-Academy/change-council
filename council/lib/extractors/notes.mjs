@@ -1,4 +1,4 @@
-// Declared breaking changes outside the CHANGELOG: Prism's release-notes
+// Declared breaking changes outside the CHANGELOG: a release-notes
 // "BREAKING CHANGE:" line (from --release-notes, or the annotated tag message of
 // --to), and conventional-commit `BREAKING CHANGE:` footers in from..to.
 // "No breaking changes." is recorded on the report, never flagged.

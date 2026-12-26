@@ -8,7 +8,7 @@ use ChangeCouncil\Ledger\Refused;
 use Closure;
 
 /**
- * Who an owner action is recorded as (CC-fancy-0021). With no hook it is the
+ * Who an owner action is recorded as. With no hook it is the
  * principal's email, else its key ({@see Api::identity()}); the Ledger stores
  * it as `owner:<id>`. A host registers a hook with
  * `Council::resolveActorUsing()` when its owners are better named another way.

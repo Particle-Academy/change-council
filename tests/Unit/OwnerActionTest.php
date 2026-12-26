@@ -46,8 +46,8 @@ test('toArray is exactly action, ref, address, params', function (): void {
 });
 
 test('canonical is sorted, whitespace-free JSON, and empty params are an object', function (): void {
-    expect((new OwnerAction('member-weight', null, 'moic@moic-suite', ['weight' => 2]))->canonical())
-        ->toBe('{"action":"member-weight","address":"moic@moic-suite","params":{"weight":2},"ref":null}')
+    expect((new OwnerAction('member-weight', null, 'app-one@example-one', ['weight' => 2]))->canonical())
+        ->toBe('{"action":"member-weight","address":"app-one@example-one","params":{"weight":2},"ref":null}')
         ->and((new OwnerAction('approve-initiation', 'CC-fancy-0001', null, []))->canonical())
         ->toBe('{"action":"approve-initiation","address":null,"params":{},"ref":"CC-fancy-0001"}');
 });
@@ -66,8 +66,8 @@ test('param key order does not change the digest; param values do', function ():
 
     expect($a->digest())->toBe($b->digest())
         ->and($a->digest())->not->toBe($c->digest())
-        ->and((new OwnerAction('member-weight', null, 'moic@moic-suite', ['weight' => 2]))->digest())
-        ->not->toBe((new OwnerAction('member-weight', null, 'moic@moic-suite', ['weight' => 3]))->digest());
+        ->and((new OwnerAction('member-weight', null, 'app-one@example-one', ['weight' => 2]))->digest())
+        ->not->toBe((new OwnerAction('member-weight', null, 'app-one@example-one', ['weight' => 3]))->digest());
 });
 
 test('the ref and the address are part of the digest', function (): void {

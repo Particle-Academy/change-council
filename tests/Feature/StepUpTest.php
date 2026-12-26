@@ -37,7 +37,7 @@ function stepUpApp(?FakeStepUp $fake = new FakeStepUp, ?Closure $actor = null): 
     }
     app()->instance(PageRenderer::class, new JsonPageRenderer);
     Council::routes(['middleware' => []]);
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     propose(['source' => 'agent_request', 'initiator' => 'stranger@elsewhere', 'pros' => 'p', 'cons' => 'c']);
 
     return [User::create(['name' => 'Ada', 'email' => 'ada@example.com']), $fake ?? new FakeStepUp(false)];
@@ -60,11 +60,11 @@ dataset('owner endpoints', [
     'reject initiation' => ['POST', '/api/v1/changes/CC-fancy-0001/owner/reject-initiation', ['reason' => 'no'], 'reject-initiation', 'CC-fancy-0001', null],
     'override' => ['POST', '/api/v1/changes/CC-fancy-0001/owner/override', ['decision' => 'reject', 'reason' => 'r', 'acknowledge' => []], 'override', 'CC-fancy-0001', null],
     'revoke' => ['POST', '/api/v1/changes/CC-fancy-0001/owner/revoke', ['reason' => 'r'], 'revoke', 'CC-fancy-0001', null],
-    'change silence policy' => ['PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'moic@moic-suite', 'policy' => 'proceed_and_notify'], 'change-silence-policy', 'CC-fancy-0001', null],
-    'consumer silence policy' => ['PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify'], 'consumer-silence-policy', null, 'moic@moic-suite'],
-    'member weight' => ['PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 2], 'member-weight', null, 'moic@moic-suite'],
-    'member project' => ['PUT', '/api/v1/members/moic@moic-suite/project', ['project_name' => 'MOIC'], 'member-project', null, 'moic@moic-suite'],
-    'member remove' => ['POST', '/api/v1/members/moic@moic-suite/remove', ['reason' => 'left'], 'member-remove', null, 'moic@moic-suite'],
+    'change silence policy' => ['PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'app-one@example-one', 'policy' => 'proceed_and_notify'], 'change-silence-policy', 'CC-fancy-0001', null],
+    'consumer silence policy' => ['PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify'], 'consumer-silence-policy', null, 'app-one@example-one'],
+    'member weight' => ['PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 2], 'member-weight', null, 'app-one@example-one'],
+    'member project' => ['PUT', '/api/v1/members/app-one@example-one/project', ['project_name' => 'App One'], 'member-project', null, 'app-one@example-one'],
+    'member remove' => ['POST', '/api/v1/members/app-one@example-one/remove', ['reason' => 'left'], 'member-remove', null, 'app-one@example-one'],
     'blocking threshold' => ['PUT', '/api/v1/settings/blocking-threshold', ['threshold' => 2], 'blocking-threshold', null, null],
     'member invite' => ['POST', '/api/v1/members', ['address' => 'newbie@new-workspace', 'weight' => 2], 'member-invite', null, 'newbie@new-workspace'],
 ]);
@@ -92,7 +92,7 @@ test('every owner endpoint goes through the gate: no proof is a 428 with the cha
     [$user, $fake] = stepUpApp();
     $before = stepUpEvents();
     $state = ledger()->find('CC-fancy-0001')->state;
-    $member = Consumer::query()->where('address', 'moic@moic-suite')->first()->toArray();
+    $member = Consumer::query()->where('address', 'app-one@example-one')->first()->toArray();
 
     $response = http($method, $path, $body, $user);
     $expected = new OwnerAction($action, $ref, $address, $body);
@@ -103,7 +103,7 @@ test('every owner endpoint goes through the gate: no proof is a 428 with the cha
         ->and($response['body']['error']['action'])->toBe([...$expected->toArray(), 'digest' => $expected->digest()])
         ->and(stepUpEvents())->toBe($before)
         ->and(ledger()->find('CC-fancy-0001')->state)->toBe($state)
-        ->and(Consumer::query()->where('address', 'moic@moic-suite')->first()->toArray())->toBe($member)
+        ->and(Consumer::query()->where('address', 'app-one@example-one')->first()->toArray())->toBe($member)
         ->and(Decision::query()->count())->toBe(0);
 })->with('owner endpoints');
 
@@ -143,20 +143,20 @@ test('a good proof runs the action, with owner.step_up immediately before its ow
 });
 
 test('a member action records the step-up with no change and the hook\'s actor', function (): void {
-    [$user] = stepUpApp(new FakeStepUp, fn (): string => 'github:wishborn');
+    [$user] = stepUpApp(new FakeStepUp, fn (): string => 'github:example-maintainer');
     $body = ['weight' => 3];
 
-    $response = http('PUT', '/api/v1/members/moic@moic-suite/weight', [...$body, 'step_up' => goodProof('member-weight', null, 'moic@moic-suite', $body)], $user);
+    $response = http('PUT', '/api/v1/members/app-one@example-one/weight', [...$body, 'step_up' => goodProof('member-weight', null, 'app-one@example-one', $body)], $user);
 
     $events = stepUpEvents();
     $at = array_search('owner.step_up', array_column($events, 'type'), true);
 
     expect($response['status'])->toBe(200)
         ->and($events[$at + 1]['type'])->toBe('consumer.weight')
-        ->and($events[$at]['actor'])->toBe('owner:github:wishborn')
-        ->and($events[$at + 1]['actor'])->toBe('owner:github:wishborn')
+        ->and($events[$at]['actor'])->toBe('owner:github:example-maintainer')
+        ->and($events[$at + 1]['actor'])->toBe('owner:github:example-maintainer')
         ->and($events[$at]['change_id'])->toBeNull()
-        ->and($events[$at]['data']['address'])->toBe('moic@moic-suite')
+        ->and($events[$at]['data']['address'])->toBe('app-one@example-one')
         ->and($events[$at]['data']['ref'])->toBeNull();
 });
 
@@ -199,7 +199,7 @@ test('params are part of the digest: a proof for one note or weight does not car
     [$user] = stepUpApp();
 
     $note = http('POST', '/api/v1/changes/CC-fancy-0001/owner/approve-initiation', ['note' => 'later', 'step_up' => goodProof('approve-initiation', 'CC-fancy-0001', null, ['note' => 'ok'])], $user);
-    $weight = http('PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 9, 'step_up' => goodProof('member-weight', null, 'moic@moic-suite', ['weight' => 2])], $user);
+    $weight = http('PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 9, 'step_up' => goodProof('member-weight', null, 'app-one@example-one', ['weight' => 2])], $user);
     $a = http('POST', '/api/v1/changes/CC-fancy-0001/owner/approve-initiation', ['note' => 'ok'], $user)['body']['error']['action']['digest'];
     $b = http('POST', '/api/v1/changes/CC-fancy-0001/owner/approve-initiation', ['note' => 'later'], $user)['body']['error']['action']['digest'];
 
@@ -207,7 +207,7 @@ test('params are part of the digest: a proof for one note or weight does not car
         ->and($note['body']['error']['reason'])->toBe('action_mismatch')
         ->and($weight['status'])->toBe(403)
         ->and($weight['body']['error']['reason'])->toBe('action_mismatch')
-        ->and(Consumer::query()->where('address', 'moic@moic-suite')->value('weight'))->not->toBe(9)
+        ->and(Consumer::query()->where('address', 'app-one@example-one')->value('weight'))->not->toBe(9)
         ->and($a)->not->toBe($b);
 });
 
@@ -246,7 +246,7 @@ test('an invalid body is still a 422 before any challenge, and the strict key se
     [$user, $fake] = stepUpApp();
 
     $extra = http('POST', '/api/v1/changes/CC-fancy-0001/owner/reject-initiation', ['reason' => 'no', 'surprise' => 1], $user);
-    $missing = http('PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['step_up' => ['token' => 'good']], $user);
+    $missing = http('PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['step_up' => ['token' => 'good']], $user);
 
     expect($extra['status'])->toBe(422)
         ->and($missing['status'])->toBe(422)

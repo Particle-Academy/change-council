@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
     councilApp();
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     $change = propose();
-    vote($change, 'moic@moic-suite');
+    vote($change, 'app-one@example-one');
     ledger()->tally();
 });
 

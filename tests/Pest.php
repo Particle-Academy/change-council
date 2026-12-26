@@ -66,7 +66,7 @@ function proposal(array $overrides = []): array
         'evidence' => ['findings' => [['class' => 'declared-breaking', 'fingerprint' => str_repeat('a', 64)]]],
         'links' => ['commit' => 'abc1234'],
         'source' => 'agent_finding',
-        'initiator' => 'fancy@fancy-agi',
+        'initiator' => 'maintainer@example-home',
         ...$overrides,
     ];
 }
@@ -109,7 +109,7 @@ function vote(Change $change, string $address, string $verdict = 'approve', arra
 {
     $petition = petitionFor($change, $address);
     if ($verdict === 'conflict' && ! isset($overrides['impact'])) {
-        $overrides['impact'] = [['app' => 'moic', 'paths' => ['app/Flows/Approve.php'], 'severity' => 'blocker', 'note' => 'We rely on allow-on-throw.']];
+        $overrides['impact'] = [['app' => 'app-one', 'paths' => ['app/Flows/Approve.php'], 'severity' => 'blocker', 'note' => 'We rely on allow-on-throw.']];
     }
     if ($verdict === 'abstain' && ! isset($overrides['reason'])) {
         $overrides['reason'] = 'Not using approvals.';

@@ -7,7 +7,7 @@ tagged commit) is Phase 3.
 ## Supply chain: pinned, hashed, isolated
 
 CI fetches `council/check.mjs` from `Particle-Academy/.github`. Three rules
-(Prism review B, 2026-10-27):
+(security review, 2026-10-27):
 
 1. **Pin to a commit SHA, never a branch.** A branch can move under every
    consumer at once.
@@ -58,7 +58,7 @@ jobs:
       - name: Change report
         run: |
           node .council-detector/council/check.mjs --repo . --out council-report.json
-          # Prism: also pass the release notes the tag will carry
+          # Optional: also pass the release notes the tag will carry
           #   --release-notes RELEASE_NOTES.md
 
   publish:
@@ -79,9 +79,9 @@ PHP packages publish through Packagist's push webhook, so a workflow cannot
 stop a PHP release; there the pre-push hook is the gate (below), and the
 workflow only reports.
 
-## Local pre-push (the Fancy estate)
+## Local pre-push
 
-The estate's `.githooks/pre-push` runs `.ai/tools/release-preflight.sh` on
+A `.githooks/pre-push` can run a release preflight script (here `release-preflight.sh`) on
 `refs/tags/v*`. Phase 1 adds the detector as a reporting step after the repo's
 own tests (check 9), printing the summary and never changing the exit code:
 
@@ -91,8 +91,8 @@ node "$COUNCIL_DIR/council/check.mjs" --repo "$REPO" --to "refs/tags/v$VERSION" 
 ```
 
 `$COUNCIL_DIR` is a checkout of `Particle-Academy/.github` at the pinned SHA,
-verified with the same content hash. Prism has no pre-push hook; its local tag
-script runs the same command before pushing the tag.
+verified with the same content hash. Without a pre-push hook, run the same
+command from your local tag script before pushing the tag.
 
 ## Exit codes
 

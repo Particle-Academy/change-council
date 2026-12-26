@@ -55,7 +55,7 @@ test('the README documents the census first-party rule', function (): void {
     $readme = docSources()['README.md'];
 
     expect($readme)->toContain('council.census.first_party')
-        ->and($readme)->toContain('prism-ai-*')
+        ->and($readme)->toContain('example-ai-*')
         ->and($readme)->toContain('never a regex')
         ->and($readme)->toContain('council.census.first_party.pypi.patterns.0')
         ->and(docSources()['census.md'])->toContain('council.census.first_party');

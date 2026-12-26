@@ -11,7 +11,7 @@ namespace ChangeCouncil\Http;
  *   view   read Changes, rounds, votes, consumers, and the lab pages
  *   owner  owner actions: approve/reject an initiation, override, revoke,
  *          set a silence policy (consumer-wide or per Change)
- *   feed   the Overwatch pull feed (machine reader)
+ *   feed   the pull feed (machine reader)
  *
  * The subject is `['ref' => CC-... | null, 'address' => consumer | null]`.
  *

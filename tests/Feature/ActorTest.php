@@ -29,7 +29,7 @@ function actorApp(?Closure $resolver = null): User
     }
     app()->instance(PageRenderer::class, new JsonPageRenderer);
     Council::routes(['middleware' => []]);
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     propose(['source' => 'agent_request', 'initiator' => 'stranger@elsewhere', 'pros' => 'p', 'cons' => 'c']);
 
     return User::create(['name' => 'Ada', 'email' => 'ada@example.com']);
@@ -56,22 +56,22 @@ test('with a hook the id it returns is recorded, for change and member owner act
     $user = actorApp(function (mixed $u) use (&$seen): string {
         $seen[] = $u;
 
-        return 'github:wishborn';
+        return 'github:example-maintainer';
     });
 
     expect(http('POST', '/api/v1/changes/CC-fancy-0001/owner/reject-initiation', ['reason' => 'no'], $user)['status'])->toBe(200)
-        ->and(http('PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 2], $user)['status'])->toBe(200)
-        ->and(ownerActors())->toBe(['owner:github:wishborn', 'owner:github:wishborn', 'owner:github:wishborn'])
-        ->and(Decision::query()->sole()->decided_by)->toBe('owner:github:wishborn')
+        ->and(http('PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 2], $user)['status'])->toBe(200)
+        ->and(ownerActors())->toBe(['owner:github:example-maintainer', 'owner:github:example-maintainer', 'owner:github:example-maintainer'])
+        ->and(Decision::query()->sole()->decided_by)->toBe('owner:github:example-maintainer')
         ->and($seen)->each->toBe($user);
 });
 
 test('a hook that already answers owner:<id> is not prefixed twice', function (): void {
-    $user = actorApp(fn (): string => 'owner:wishborn');
+    $user = actorApp(fn (): string => 'owner:example-maintainer');
 
     http('POST', '/api/v1/changes/CC-fancy-0001/owner/reject-initiation', ['reason' => 'no'], $user);
 
-    expect(Decision::query()->sole()->decided_by)->toBe('owner:wishborn');
+    expect(Decision::query()->sole()->decided_by)->toBe('owner:example-maintainer');
 });
 
 dataset('invalid actors', [
@@ -116,9 +116,9 @@ test('the refusal reaches every owner route, including the settings and member o
 
     foreach ([
         ['PUT', '/api/v1/settings/blocking-threshold', ['threshold' => 2]],
-        ['PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 2]],
-        ['PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify']],
-        ['PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'moic@moic-suite', 'policy' => 'proceed_and_notify']],
+        ['PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 2]],
+        ['PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify']],
+        ['PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'app-one@example-one', 'policy' => 'proceed_and_notify']],
     ] as [$method, $path, $body]) {
         $response = http($method, $path, $body, $user);
         expect($response['status'])->toBe(500, $path)
@@ -128,7 +128,7 @@ test('the refusal reaches every owner route, including the settings and member o
 });
 
 test('the audit chain still verifies with a hook in place', function (): void {
-    $user = actorApp(fn (): string => 'github:wishborn');
+    $user = actorApp(fn (): string => 'github:example-maintainer');
 
     http('POST', '/api/v1/changes/CC-fancy-0001/owner/approve-initiation', ['note' => 'ok'], $user);
     http('PUT', '/api/v1/settings/blocking-threshold', ['threshold' => 2], $user);

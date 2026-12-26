@@ -13,7 +13,7 @@ use ChangeCouncil\Models\Consumer;
  * The first-party rule is host configuration (0.7.1). Until then
  * CensusParser hard-coded Fancy's names (particle-academy/*,
  * @particle-academy/*, fancy-*), so another estate's council dropped every one
- * of its own packages as `not_first_party`: in Prism's council its PyPI
+ * of its own packages as `not_first_party`: in one host's council its PyPI
  * distributions (prism-ai-core among them) and prism-conformance.
  *
  * `council.census.first_party` is a per-ecosystem list of name patterns (an
@@ -21,7 +21,7 @@ use ChangeCouncil\Models\Consumer;
  * validated once, when the provider boots, and an invalid entry fails closed.
  */
 
-/** Prism's rule: what a host outside Fancy would configure. */
+/** Another estate's rule: what a host with its own publisher would configure. */
 function prismFirstParty(): array
 {
     return [
@@ -40,7 +40,7 @@ function prismCensus(string $nonce, array $packages): string
     ], JSON_UNESCAPED_SLASHES);
 }
 
-function memberWithRequest(string $address = 'prism@prism'): CensusRequest
+function memberWithRequest(string $address = 'app-ten@example-ten'): CensusRequest
 {
     consumer($address, [], 'escalate', ['source' => 'declared', 'census_at' => null]);
     runCommand('council:census-requests', ['--json' => true]);
@@ -99,7 +99,7 @@ test('a name or version with a trailing newline is refused: every shape is ancho
 
 test('with no host config the request text is byte for byte the 0.7.0 text', function (): void {
     councilApp();
-    $request = memberWithRequest('moic@moic-suite');
+    $request = memberWithRequest('app-one@example-one');
 
     $text = CensusText::render($request, 'https://lab.example.test/council', app(FirstParty::class));
 
@@ -127,7 +127,7 @@ test('a host rule accepting prism-ai-* and prism-conformance records them', func
     councilApp(['council.census.first_party' => prismFirstParty(), 'council.census.publisher' => 'Prism']);
     $request = memberWithRequest();
 
-    $result = app(CensusIngest::class)->receive('prism@prism', prismCensus($request->nonce, [
+    $result = app(CensusIngest::class)->receive('app-ten@example-ten', prismCensus($request->nonce, [
         ['ecosystem' => 'pypi', 'name' => 'prism-ai-core', 'version' => '0.14.4'],
         ['ecosystem' => 'pypi', 'name' => 'Prism_Conformance', 'version' => '0.2.0'],
         ['ecosystem' => 'composer', 'name' => 'prism-php/prism', 'version' => '0.140.0'],
@@ -135,7 +135,7 @@ test('a host rule accepting prism-ai-* and prism-conformance records them', func
     ]), 'm-prism');
 
     expect($result->status)->toBe('applied')
-        ->and(Consumer::query()->where('address', 'prism@prism')->first()->packages)->toBe([
+        ->and(Consumer::query()->where('address', 'app-ten@example-ten')->first()->packages)->toBe([
             ['ecosystem' => 'pypi', 'name' => 'prism-ai-core', 'version' => '0.14.4'],
             ['ecosystem' => 'pypi', 'name' => 'prism-conformance', 'version' => '0.2.0'],
             ['ecosystem' => 'composer', 'name' => 'prism-php/prism', 'version' => '0.140.0'],
@@ -148,7 +148,7 @@ test('under a host rule, a name outside it is dropped as not_first_party, Fancy 
     councilApp(['council.census.first_party' => prismFirstParty()]);
     $request = memberWithRequest();
 
-    $result = app(CensusIngest::class)->receive('prism@prism', prismCensus($request->nonce, [
+    $result = app(CensusIngest::class)->receive('app-ten@example-ten', prismCensus($request->nonce, [
         ['ecosystem' => 'pypi', 'name' => 'prism-ai-core', 'version' => '0.14.4'],
         ['ecosystem' => 'pypi', 'name' => 'fancy-inertia-server', 'version' => '0.3.0'],
         ['ecosystem' => 'pypi', 'name' => 'prism-conformance-extra', 'version' => '1.0.0'],
@@ -159,7 +159,7 @@ test('under a host rule, a name outside it is dropped as not_first_party, Fancy 
     ]), 'm-prism');
 
     expect($result->status)->toBe('applied')
-        ->and(Consumer::query()->where('address', 'prism@prism')->first()->packages)->toBe([
+        ->and(Consumer::query()->where('address', 'app-ten@example-ten')->first()->packages)->toBe([
             ['ecosystem' => 'pypi', 'name' => 'prism-ai-core', 'version' => '0.14.4'],
         ])
         ->and($result->reply->dropped)->toBe([

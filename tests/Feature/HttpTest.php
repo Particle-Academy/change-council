@@ -22,7 +22,7 @@ function httpApp(?Closure $authorize = null): void
     }
     app()->instance(PageRenderer::class, new JsonPageRenderer);
     Council::routes(['middleware' => []]);
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
 }
 
 dataset('every route', [
@@ -35,18 +35,18 @@ dataset('every route', [
     'reject initiation' => ['POST', '/api/v1/changes/CC-fancy-0001/owner/reject-initiation', ['reason' => 'no']],
     'override' => ['POST', '/api/v1/changes/CC-fancy-0001/owner/override', ['decision' => 'approve', 'reason' => 'r', 'acknowledge' => []]],
     'revoke' => ['POST', '/api/v1/changes/CC-fancy-0001/owner/revoke', ['reason' => 'r']],
-    'consumer silence policy' => ['PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify']],
-    'change silence policy' => ['PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'moic@moic-suite', 'policy' => 'proceed_and_notify']],
+    'consumer silence policy' => ['PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify']],
+    'change silence policy' => ['PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'app-one@example-one', 'policy' => 'proceed_and_notify']],
     'index page' => ['GET', ''],
     'show page' => ['GET', '/changes/CC-fancy-0001'],
     'list members' => ['GET', '/api/v1/members'],
-    'show member' => ['GET', '/api/v1/members/moic@moic-suite'],
-    'member weight' => ['PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 2]],
-    'member project' => ['PUT', '/api/v1/members/moic@moic-suite/project', ['project_name' => 'MOIC']],
+    'show member' => ['GET', '/api/v1/members/app-one@example-one'],
+    'member weight' => ['PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 2]],
+    'member project' => ['PUT', '/api/v1/members/app-one@example-one/project', ['project_name' => 'App One']],
     'blocking threshold' => ['PUT', '/api/v1/settings/blocking-threshold', ['threshold' => 2]],
-    'remove member' => ['POST', '/api/v1/members/moic@moic-suite/remove', []],
+    'remove member' => ['POST', '/api/v1/members/app-one@example-one/remove', []],
     'members page' => ['GET', '/members'],
-    'member page' => ['GET', '/members/moic@moic-suite'],
+    'member page' => ['GET', '/members/app-one@example-one'],
 ]);
 
 test('with no authorization hook, every route is refused', function (string $method, string $path, ?array $body = null): void {
@@ -102,13 +102,13 @@ test('the list filters by state, package and class', function (): void {
 test('the detail carries rounds, per-agent votes with impact, raw replies as plain strings, and the audit trail', function (): void {
     httpApp(fn (): bool => true);
     $change = propose();
-    vote($change, 'moic@moic-suite', 'conflict', ['alternative' => '<img src=x onerror=alert(1)> **bold**']);
+    vote($change, 'app-one@example-one', 'conflict', ['alternative' => '<img src=x onerror=alert(1)> **bold**']);
 
     $body = http('GET', '/api/v1/changes/CC-fancy-0001', null, User::create(['name' => 'Ada']))['body'];
     $petition = $body['rounds'][0]['petitions'][0];
 
     expect($body['change']['ref'])->toBe('CC-fancy-0001')
-        ->and($petition['agent_address'])->toBe('moic@moic-suite')
+        ->and($petition['agent_address'])->toBe('app-one@example-one')
         ->and($petition['effective_silence_policy'])->toBe('escalate')
         ->and($petition['votes'][0]['verdict'])->toBe('conflict')
         ->and($petition['votes'][0]['impact'][0]['severity'])->toBe('blocker')
@@ -124,15 +124,15 @@ test('owner actions over HTTP: approve a HITL initiation, set silence policies, 
     propose(['source' => 'github_issue', 'initiator' => 'someone', 'pros' => 'p', 'cons' => 'c']);
 
     $approved = http('POST', '/api/v1/changes/CC-fancy-0001/owner/approve-initiation', ['note' => 'go'], $user);
-    $policy = http('PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify'], $user);
-    $perChange = http('PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'moic@moic-suite', 'policy' => 'escalate'], $user);
-    $vote = vote(ledger()->find('CC-fancy-0001'), 'moic@moic-suite', 'conflict')->vote;
+    $policy = http('PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify'], $user);
+    $perChange = http('PUT', '/api/v1/changes/CC-fancy-0001/silence-policy', ['address' => 'app-one@example-one', 'policy' => 'escalate'], $user);
+    $vote = vote(ledger()->find('CC-fancy-0001'), 'app-one@example-one', 'conflict')->vote;
     $refused = http('POST', '/api/v1/changes/CC-fancy-0001/owner/override', ['decision' => 'approve', 'reason' => 'ship', 'acknowledge' => []], $user);
     $override = http('POST', '/api/v1/changes/CC-fancy-0001/owner/override', ['decision' => 'approve', 'reason' => 'ship', 'acknowledge' => [$vote->id]], $user);
 
     expect($approved['body']['change']['state'])->toBe(States::ROUND1_OPEN)
         ->and($policy['body']['consumer']['silence_policy'])->toBe('proceed_and_notify')
-        ->and($perChange['body']['change']['silence_overrides'])->toBe(['moic@moic-suite' => 'escalate'])
+        ->and($perChange['body']['change']['silence_overrides'])->toBe(['app-one@example-one' => 'escalate'])
         ->and($refused['status'])->toBe(422)
         ->and($refused['body']['error'])->toMatchArray(['code' => 'acknowledge_conflicts', 'missing' => [$vote->id]])
         ->and($override['body']['change']['state'])->toBe(States::APPROVED)
@@ -146,7 +146,7 @@ test('bodies are bounded, closed and validated', function (): void {
 
     expect(http('POST', '/api/v1/changes/CC-fancy-0001/owner/override', ['decision' => 'approve', 'reason' => 'r', 'acknowledge' => [], 'state' => 'approved'], $user)['status'])->toBe(422)
         ->and(http('POST', '/api/v1/changes/CC-fancy-0001/owner/override', ['decision' => 'maybe', 'reason' => 'r', 'acknowledge' => []], $user)['body']['error']['code'])->toBe('invalid_request')
-        ->and(http('PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'yolo'], $user)['body']['error']['code'])->toBe('invalid_policy')
+        ->and(http('PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'yolo'], $user)['body']['error']['code'])->toBe('invalid_policy')
         ->and(http('GET', '/api/v1/changes/CC-fancy-9999', null, $user)['status'])->toBe(404)
         ->and(Consumer::query()->value('silence_policy'))->toBe('escalate');
 });
@@ -187,7 +187,7 @@ test('both pages carry a way back to the host: "/" by default, or council.host_u
 });
 
 /*
- * A host that draws the council inside its own navigation (fancy-labs does)
+ * A host that draws the council inside its own navigation (some do)
  * already has Changes and Members in its menu, so the pages' own row is a
  * duplicate there. council.pages.show_nav = false tells every page to skip it.
  */
@@ -195,7 +195,7 @@ test('every page is told to draw its own Changes/Members row by default, and not
     httpApp(fn (): bool => true);
     propose();
     $user = User::create(['name' => 'Ada']);
-    $pages = ['', '/changes/CC-fancy-0001', '/members', '/members/moic@moic-suite'];
+    $pages = ['', '/changes/CC-fancy-0001', '/members', '/members/app-one@example-one'];
 
     foreach ($pages as $path) {
         expect(http('GET', $path, null, $user)['body']['props']['showNav'])->toBe(true, "default {$path}");
@@ -225,8 +225,8 @@ test('the list page is told whether the viewer may set a silence policy, by aski
         ->and($ownerProps['endpoints']['consumers'])->toBe('/council/api/v1/consumers')
         ->and($asked)->toContain('owner')
         // The flag only decides what is drawn: the API still refuses Eve.
-        ->and(http('PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify'], $viewer)['status'])->toBe(403)
-        ->and(http('PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify'], $owner)['body']['consumer']['silence_policy'])->toBe('proceed_and_notify');
+        ->and(http('PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify'], $viewer)['status'])->toBe(403)
+        ->and(http('PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify'], $owner)['body']['consumer']['silence_policy'])->toBe('proceed_and_notify');
 });
 
 test('without inertia installed, the default page renderer answers 501 instead of a blank page', function (): void {
@@ -243,7 +243,7 @@ test('without inertia installed, the default page renderer answers 501 instead o
 test('GET members: every member with weight, policy, package count, vote stats and census, plus the threshold', function (): void {
     httpApp(fn (): bool => true);
     $change = propose();
-    vote($change, 'moic@moic-suite', 'conflict');
+    vote($change, 'app-one@example-one', 'conflict');
     $user = User::create(['name' => 'Ada']);
 
     $response = http('GET', '/api/v1/members', null, $user);
@@ -254,7 +254,7 @@ test('GET members: every member with weight, policy, package count, vote stats a
             'address', 'name', 'workspace', 'project_name', 'project_description', 'project_url', 'weight', 'silence_policy',
             'whitelisted', 'internal', 'source', 'census_at', 'census_request', 'reachable', 'notes', 'packages', 'watches', 'package_count', 'stats', 'removed_at',
         ])
-        ->and($member['address'])->toBe('moic@moic-suite')
+        ->and($member['address'])->toBe('app-one@example-one')
         ->and($member['removed_at'])->toBeNull()
         ->and($response['body']['former_members'])->toBe([])
         ->and($member['weight'])->toBe(1)
@@ -265,13 +265,13 @@ test('GET members: every member with weight, policy, package count, vote stats a
 test('GET members/{address}: the profile and the voting record; an unknown member is 404', function (): void {
     httpApp(fn (): bool => true);
     $change = propose();
-    vote($change, 'moic@moic-suite', 'abstain');
+    vote($change, 'app-one@example-one', 'abstain');
     $user = User::create(['name' => 'Ada']);
 
-    $body = http('GET', '/api/v1/members/moic@moic-suite', null, $user)['body'];
+    $body = http('GET', '/api/v1/members/app-one@example-one', null, $user)['body'];
 
     expect(array_keys($body))->toBe(['member', 'record', 'blocking_threshold'])
-        ->and($body['member']['address'])->toBe('moic@moic-suite')
+        ->and($body['member']['address'])->toBe('app-one@example-one')
         ->and(array_keys($body['record'][0]))->toBe(['petition', 'change', 'round', 'tier', 'delivery', 'outcome', 'verdict', 'vote_status', 'late', 'reason', 'impact', 'severity', 'queued_at', 'sent_at', 'replied_at', 'withdrawn'])
         ->and($body['record'][0]['change'])->toBe(['ref' => 'CC-fancy-0001', 'title' => 'prism 0.140: approvals fail closed', 'state' => 'round1_open'])
         ->and($body['record'][0]['verdict'])->toBe('abstain')
@@ -282,17 +282,17 @@ test('owner writes over HTTP: weight, project and threshold, each validated, ans
     httpApp(fn (): bool => true);
     $owner = User::create(['name' => 'Ada', 'email' => 'owner@example.com']);
 
-    $weight = http('PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 4], $owner);
-    $project = http('PUT', '/api/v1/members/moic@moic-suite/project', ['project_name' => 'MOIC', 'project_description' => 'd', 'project_url' => 'https://moic.example.com'], $owner);
+    $weight = http('PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 4], $owner);
+    $project = http('PUT', '/api/v1/members/app-one@example-one/project', ['project_name' => 'App One', 'project_description' => 'd', 'project_url' => 'https://app-one.example.com'], $owner);
     $threshold = http('PUT', '/api/v1/settings/blocking-threshold', ['threshold' => 3], $owner);
 
     expect($weight['body']['member']['weight'])->toBe(4)
-        ->and($project['body']['member']['project_url'])->toBe('https://moic.example.com')
+        ->and($project['body']['member']['project_url'])->toBe('https://app-one.example.com')
         ->and($threshold['body']['blocking_threshold'])->toBe(['value' => 3, 'source' => 'owner'])
-        ->and(http('PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => -1], $owner)['body']['error']['code'])->toBe('invalid_weight')
-        ->and(http('PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => '2'], $owner)['body']['error']['code'])->toBe('invalid_weight')
-        ->and(http('PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 2, 'extra' => 1], $owner)['status'])->toBe(422)
-        ->and(http('PUT', '/api/v1/members/moic@moic-suite/project', ['project_url' => 'javascript:alert(1)'], $owner)['body']['error']['code'])->toBe('invalid_url')
+        ->and(http('PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => -1], $owner)['body']['error']['code'])->toBe('invalid_weight')
+        ->and(http('PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => '2'], $owner)['body']['error']['code'])->toBe('invalid_weight')
+        ->and(http('PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 2, 'extra' => 1], $owner)['status'])->toBe(422)
+        ->and(http('PUT', '/api/v1/members/app-one@example-one/project', ['project_url' => 'javascript:alert(1)'], $owner)['body']['error']['code'])->toBe('invalid_url')
         ->and(http('PUT', '/api/v1/members/nobody@nowhere/weight', ['weight' => 1], $owner)['status'])->toBe(404)
         ->and(http('PUT', '/api/v1/settings/blocking-threshold', ['threshold' => 0], $owner)['body']['error']['code'])->toBe('invalid_threshold')
         ->and(Consumer::query()->value('weight'))->toBe(4);
@@ -303,7 +303,7 @@ test('the owner writes ask the hook for `owner`, and a viewer is refused', funct
     $viewer = User::create(['name' => 'Eve', 'email' => 'eve@example.com']);
 
     expect(http('GET', '/api/v1/members', null, $viewer)['status'])->toBe(200)
-        ->and(http('PUT', '/api/v1/members/moic@moic-suite/weight', ['weight' => 9], $viewer)['status'])->toBe(403)
+        ->and(http('PUT', '/api/v1/members/app-one@example-one/weight', ['weight' => 9], $viewer)['status'])->toBe(403)
         ->and(http('PUT', '/api/v1/settings/blocking-threshold', ['threshold' => 9], $viewer)['status'])->toBe(403)
         ->and(Consumer::query()->value('weight'))->toBe(1);
 });
@@ -314,27 +314,27 @@ test('the members pages render Council/Members and Council/Member with their pro
     $user = User::create(['name' => 'Ada']);
 
     $list = http('GET', '/members', null, $user)['body'];
-    $one = http('GET', '/members/moic@moic-suite', null, $user)['body'];
+    $one = http('GET', '/members/app-one@example-one', null, $user)['body'];
 
     expect($list['component'])->toBe('Council/Members')
-        ->and($list['props']['members'][0]['address'])->toBe('moic@moic-suite')
+        ->and($list['props']['members'][0]['address'])->toBe('app-one@example-one')
         ->and($list['props']['blocking_threshold'])->toBe(['value' => 1, 'source' => 'config'])
         ->and($list['props']['canSetPolicy'])->toBeTrue()
         ->and($list['props']['endpoints'])->toBe(['index' => '/council', 'members' => '/council/members', 'api' => '/council/api/v1/members', 'threshold' => '/council/api/v1/settings/blocking-threshold', 'show' => '/council/changes', 'invite' => '/council/api/v1/members'])
         ->and($one['component'])->toBe('Council/Member')
-        ->and($one['props']['detail']['member']['address'])->toBe('moic@moic-suite')
+        ->and($one['props']['detail']['member']['address'])->toBe('app-one@example-one')
         ->and($one['props']['detail']['record'])->toHaveCount(1)
         ->and($one['props']['canSetPolicy'])->toBeTrue()
-        ->and($one['props']['endpoints'])->toBe(['index' => '/council', 'members' => '/council/members', 'detail' => '/council/api/v1/members/moic%40moic-suite', 'consumers' => '/council/api/v1/consumers', 'show' => '/council/changes'])
+        ->and($one['props']['endpoints'])->toBe(['index' => '/council', 'members' => '/council/members', 'detail' => '/council/api/v1/members/app-one%40example-one', 'consumers' => '/council/api/v1/consumers', 'show' => '/council/changes'])
         ->and(http('GET', '/members/nobody@nowhere', null, $user)['status'])->toBe(404);
 });
 
 test('agent-supplied text goes out as plain JSON strings, escaped for HTML', function (): void {
     httpApp(fn (): bool => true);
     $owner = User::create(['name' => 'Ada', 'email' => 'owner@example.com']);
-    http('PUT', '/api/v1/members/moic@moic-suite/project', ['project_name' => '<script>alert(1)</script>', 'project_description' => '<img src=x onerror=alert(1)>'], $owner);
+    http('PUT', '/api/v1/members/app-one@example-one/project', ['project_name' => '<script>alert(1)</script>', 'project_description' => '<img src=x onerror=alert(1)>'], $owner);
 
-    $raw = http('GET', '/api/v1/members/moic@moic-suite', null, $owner)['raw'];
+    $raw = http('GET', '/api/v1/members/app-one@example-one', null, $owner)['raw'];
 
     expect($raw)->not->toContain('<script>')
         ->and($raw)->not->toContain('<img')
@@ -344,7 +344,7 @@ test('agent-supplied text goes out as plain JSON strings, escaped for HTML', fun
 test('the change detail shows the threshold arithmetic for each round and the member weight on each petition', function (): void {
     httpApp(fn (): bool => true);
     $change = propose();
-    $conflict = vote($change, 'moic@moic-suite', 'conflict')->vote;
+    $conflict = vote($change, 'app-one@example-one', 'conflict')->vote;
 
     $round = http('GET', '/api/v1/changes/CC-fancy-0001', null, User::create(['name' => 'Ada']))['body']['rounds'][0];
 

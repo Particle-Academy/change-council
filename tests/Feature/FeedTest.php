@@ -10,9 +10,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /*
- * The Overwatch feed: a versioned pull feed and a signed push. civi's contract
+ * The aggregator feed: a versioned pull feed and a signed push. The reader's contract
  * is unknown, so the feed is generic and read-only, and every payload carries
- * `origin` so one Overwatch can merge several labs.
+ * `origin` so one aggregator can merge several labs.
  */
 
 final class RecordingSender implements HttpSender
@@ -32,10 +32,10 @@ final class RecordingSender implements HttpSender
 }
 
 beforeEach(function (): void {
-    councilApp(['council.feed.webhook_url' => 'https://overwatch.example.test/hook']);
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    councilApp(['council.feed.webhook_url' => 'https://aggregator.example.test/hook']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     $change = propose();
-    vote($change, 'moic@moic-suite', 'conflict', ['alternative' => 'secret-ish free text']);
+    vote($change, 'app-one@example-one', 'conflict', ['alternative' => 'secret-ish free text']);
 });
 
 test('the pull feed is versioned, carries origin, pages by seq and snapshots the touched Changes', function (): void {
@@ -66,7 +66,7 @@ test('the feed validates against the shipped feed.v1 schema shape', function ():
 
 test('the webhook push is signed over t.body and verifiable with the public key', function (): void {
     $sender = new RecordingSender;
-    $emitter = new WebhookEmitter(app(Feed::class), app(RecordSigner::class), $sender, app('db')->connection(), 'https://overwatch.example.test/hook', 8, 200);
+    $emitter = new WebhookEmitter(app(Feed::class), app(RecordSigner::class), $sender, app('db')->connection(), 'https://aggregator.example.test/hook', 8, 200);
 
     $result = $emitter->push();
     $sent = $sender->sent[0];
@@ -81,7 +81,7 @@ test('the webhook push is signed over t.body and verifiable with the public key'
 
 test('a delivered push advances the cursor; nothing new means nothing sent', function (): void {
     $sender = new RecordingSender;
-    $emitter = new WebhookEmitter(app(Feed::class), app(RecordSigner::class), $sender, app('db')->connection(), 'https://overwatch.example.test/hook', 8, 200);
+    $emitter = new WebhookEmitter(app(Feed::class), app(RecordSigner::class), $sender, app('db')->connection(), 'https://aggregator.example.test/hook', 8, 200);
 
     $emitter->push();
     $second = $emitter->push();
@@ -92,7 +92,7 @@ test('a delivered push advances the cursor; nothing new means nothing sent', fun
 
 test('a failed push backs off, retries, and dead-letters after max attempts', function (): void {
     $sender = new RecordingSender([500, 500, 500]);
-    $emitter = new WebhookEmitter(app(Feed::class), app(RecordSigner::class), $sender, app('db')->connection(), 'https://overwatch.example.test/hook', 3, 200);
+    $emitter = new WebhookEmitter(app(Feed::class), app(RecordSigner::class), $sender, app('db')->connection(), 'https://aggregator.example.test/hook', 3, 200);
 
     expect($emitter->push()['status'])->toBe('retrying')
         ->and($emitter->push()['status'])->toBe('backing_off');

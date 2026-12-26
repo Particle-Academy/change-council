@@ -18,8 +18,8 @@ use ChangeCouncil\Models\Petition;
 
 beforeEach(function (): void {
     councilApp();
-    consumer('moic@moic-suite', ['particle-academy/prism'], 'proceed_and_notify');
-    consumer('weaver@weaver', ['particle-academy/prism'], 'proceed_and_notify');
+    consumer('app-one@example-one', ['particle-academy/prism'], 'proceed_and_notify');
+    consumer('app-two@example-four', ['particle-academy/prism'], 'proceed_and_notify');
 });
 
 function queuedOnPage(Change $change): int
@@ -61,7 +61,7 @@ test('an owner override supersedes the round\'s unsent petitions, audited, and t
 
 test('a round closed by the tally supersedes its unsent petitions; a sent one keeps its delivery', function (): void {
     $change = propose();
-    $sent = petitionFor($change, 'moic@moic-suite');
+    $sent = petitionFor($change, 'app-one@example-one');
     ledger()->markSent($sent, json_encode(['ok' => true, 'id' => 'msg-1']));
     pastDeadline($change);
     ledger()->tally();
@@ -71,24 +71,24 @@ test('a round closed by the tally supersedes its unsent petitions; a sent one ke
     expect($change->fresh()->currentRound()->closed_at)->not->toBeNull()
         ->and(queuedOnPage($change))->toBe(0)
         ->and($sent->fresh()->delivery)->toBe('sent')
-        ->and(petitionFor($change, 'weaver@weaver')->delivery)->toBe('superseded')
+        ->and(petitionFor($change, 'app-two@example-four')->delivery)->toBe('superseded')
         ->and(array_column(supersededEvents(), 'because'))->toBe(['round_closed']);
 });
 
 test('an answered petition the clerk never marked sent is not superseded: the reply proves it arrived', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite');
+    vote($change, 'app-one@example-one');
     ledger()->override($change, 'owner@example.com', 'approve', 'Ship it.');
 
-    expect(petitionFor($change, 'moic@moic-suite')->delivery)->toBe('queued')
-        ->and(petitionFor($change, 'weaver@weaver')->delivery)->toBe('superseded')
+    expect(petitionFor($change, 'app-one@example-one')->delivery)->toBe('queued')
+        ->and(petitionFor($change, 'app-two@example-four')->delivery)->toBe('superseded')
         ->and(queuedOnPage($change))->toBe(0)
         ->and(ledger()->supersedeStale())->toBe([]);
 });
 
 test('a withdrawn Change supersedes its unsent petitions', function (): void {
     $change = propose();
-    ledger()->withdraw($change, 'fancy@fancy-agi');
+    ledger()->withdraw($change, 'maintainer@example-home');
 
     expect(queuedOnPage($change))->toBe(0)
         ->and(array_column(supersededEvents(), 'because'))->toBe(['change_withdrawn', 'change_withdrawn']);
@@ -96,13 +96,13 @@ test('a withdrawn Change supersedes its unsent petitions', function (): void {
 
 test('a removed member\'s unsent petition is superseded; the others stay queued and sendable', function (): void {
     $change = propose();
-    ledger()->removeMember('weaver@weaver', 'owner@example.com');
+    ledger()->removeMember('app-two@example-four', 'owner@example.com');
 
-    $weaver = petitionFor($change, 'weaver@weaver');
-    expect($weaver->delivery)->toBe('superseded')
-        ->and(petitionFor($change, 'moic@moic-suite')->delivery)->toBe('queued')
+    $appTwo = petitionFor($change, 'app-two@example-four');
+    expect($appTwo->delivery)->toBe('superseded')
+        ->and(petitionFor($change, 'app-one@example-one')->delivery)->toBe('queued')
         ->and(queuedOnPage($change))->toBe(1)
-        ->and(clerkList())->toBe([petitionFor($change, 'moic@moic-suite')->id])
+        ->and(clerkList())->toBe([petitionFor($change, 'app-one@example-one')->id])
         ->and(array_column(supersededEvents(), 'because'))->toBe(['member_removed']);
 });
 

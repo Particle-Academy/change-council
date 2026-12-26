@@ -79,7 +79,7 @@ final class Council
     }
 
     /**
-     * Who an owner action is recorded as (CC-fancy-0021). The callable gets the
+     * Who an owner action is recorded as. The callable gets the
      * authenticated user and returns the id stored in the audit log and the
      * decision, as `owner:<id>` (an answer that already starts with `owner:`
      * is kept as is). Without a hook the id is the user's email, else its key.

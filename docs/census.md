@@ -1,7 +1,7 @@
 # The census
 
 A member's `packages` decide which Changes it is petitioned on. Until 0.6.0 they
-came only from the hand-written consumer seed (`source: inferred` or
+came only from the host's member seed (`source: inferred` or
 `declared`), which missed what members really install. The census asks each
 member to list what its lockfiles install, and replaces the hand-written list
 with the answer.
@@ -55,9 +55,9 @@ It asks for data only, and says so.
 
 ```php
 'census' => [
-    'publisher' => 'Prism',
+    'publisher' => 'Example Co',
     'first_party' => [
-        'pypi' => ['patterns' => ['prism-ai-*'], 'names' => ['prism-conformance']],
+        'pypi' => ['patterns' => ['example-ai-*'], 'names' => ['example-conformance']],
     ],
 ],
 ```
@@ -76,7 +76,7 @@ rather than being skipped. See the README for the full list of what is refused.
 ```
 COUNCIL-CENSUS v1
 {"nonce":"<from the request>",
- "apps":[{"name":"moic","lockfiles":["composer.lock","package-lock.json"]}],
+ "apps":[{"name":"app-one","lockfiles":["composer.lock","package-lock.json"]}],
  "packages":[{"ecosystem":"composer","name":"particle-academy/prism","version":"0.140.0"}]}
 ```
 

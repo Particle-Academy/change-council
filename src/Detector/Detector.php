@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
 /**
  * The PHP entry point to the detector. It RUNS `council/check.mjs`; it does not
  * mirror it. One implementation means the pre-push hook, CI on public repos,
- * Prism's Actions-only flow and this artisan command report byte-identical
+ * an Actions-only flow and this artisan command report byte-identical
  * findings and fingerprints. A PHP port would be a second detector that drifts
  * from the first, and fingerprints that differ between the two would make an
  * approved Change fail to "cover" its own finding.

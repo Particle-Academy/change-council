@@ -9,12 +9,12 @@ use ChangeCouncil\Models\Change;
 use stdClass;
 
 /**
- * The Overwatch pull feed, schema change-council/feed.v1
+ * The aggregator pull feed, schema change-council/feed.v1
  * (resources/schema/feed.v1.json; docs/feed.md). Generic and read-only: audit
  * events after a cursor, plus a snapshot of every Change those events touched.
  * It never carries reply free text; the lab is where replies are read.
  *
- * Versioning follows charlotte's events.v1: adding an event type, an optional
+ * Versioning: adding an event type, an optional
  * field or a state is additive and stays v1; removing or renaming anything is
  * feed.v2, served beside v1.
  */

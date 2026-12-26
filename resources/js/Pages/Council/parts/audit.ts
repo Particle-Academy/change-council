@@ -52,7 +52,7 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 const word = (value: unknown): string | null => (typeof value === 'string' ? text(value) : null);
 const sentence = (value: string): string => (/[.!?]$/.test(value) ? value : `${value}.`);
 
-/** `moic@moic` reads as `moic`; `owner:a@b` as `a`. The full address stays in the row's actor. */
+/** `app-one@example-one` reads as `app-one`; an `owner:<email>` as the part before the `@`. The full address stays in the row's actor. */
 function who(value: unknown): string {
     const address = text(value);
     if (address === null) return 'unknown';

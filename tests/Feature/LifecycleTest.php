@@ -18,9 +18,9 @@ use Illuminate\Support\Carbon;
 
 beforeEach(function (): void {
     councilApp();
-    consumer('moic@moic-suite', ['particle-academy/prism', 'particle-academy/prism-harness']);
-    consumer('weaver@weaver', ['particle-academy/prism-harness']);
-    consumer('tynn@tynn', ['@particle-academy/react-fancy']);
+    consumer('app-one@example-one', ['particle-academy/prism', 'particle-academy/prism-harness']);
+    consumer('app-two@example-four', ['particle-academy/prism-harness']);
+    consumer('app-three@example-two', ['@particle-academy/react-fancy']);
 });
 
 test('a whitelisted agent finding opens round 1 at once and petitions only the affected consumers', function (): void {
@@ -29,7 +29,7 @@ test('a whitelisted agent finding opens round 1 at once and petitions only the a
     expect($change->state)->toBe(States::ROUND1_OPEN)
         ->and($change->whitelisted)->toBeTrue()
         ->and($change->ref)->toBe('CC-fancy-0001')
-        ->and(TestApp::$transport->recipients())->toBe(['moic@moic-suite'])
+        ->and(TestApp::$transport->recipients())->toBe(['app-one@example-one'])
         ->and(Petition::query()->where('change_id', $change->id)->first()->tier)->toBe('required');
 });
 
@@ -52,11 +52,11 @@ test('a non-whitelisted initiation without a pros/cons summary is refused', func
 ]);
 
 test('a GitHub issue from a whitelisted author initiates like a whitelisted request: round 1, flag kept, no pros/cons needed', function (): void {
-    $change = propose(['source' => 'github_issue', 'initiator' => 'wishborn', 'links' => ['issue' => 'https://github.com/Particle-Academy/prism/issues/9']]);
+    $change = propose(['source' => 'github_issue', 'initiator' => 'example-maintainer', 'links' => ['issue' => 'https://github.com/Particle-Academy/prism/issues/9']]);
 
     expect($change->state)->toBe(States::ROUND1_OPEN)
         ->and($change->whitelisted)->toBeTrue()
-        ->and(TestApp::$transport->recipients())->toBe(['moic@moic-suite']);
+        ->and(TestApp::$transport->recipients())->toBe(['app-one@example-one']);
 });
 
 test('a GitHub issue from a non-whitelisted author always goes to HITL, with a required pros/cons summary', function (): void {
@@ -70,7 +70,7 @@ test('a GitHub issue from a non-whitelisted author always goes to HITL, with a r
 });
 
 test('an agent address is not a GitHub login: a whitelisted agent filing as github_issue is not whitelisted', function (): void {
-    $change = propose(['source' => 'github_issue', 'initiator' => 'fancy@fancy-agi', 'pros' => 'p', 'cons' => 'c']);
+    $change = propose(['source' => 'github_issue', 'initiator' => 'maintainer@example-home', 'pros' => 'p', 'cons' => 'c']);
 
     expect($change->state)->toBe(States::AWAITING_OWNER)
         ->and($change->whitelisted)->toBeFalse();
@@ -84,9 +84,9 @@ test('a whitelisted flag in the input is ignored: the ledger decides who is whit
 });
 
 test('a consumer row marked whitelisted may initiate directly', function (): void {
-    consumer('gene@gene', [], extra: ['whitelisted' => true]);
+    consumer('app-nine@example-nine', [], extra: ['whitelisted' => true]);
 
-    expect(propose(['source' => 'agent_request', 'initiator' => 'gene@gene'])->state)->toBe(States::ROUND1_OPEN);
+    expect(propose(['source' => 'agent_request', 'initiator' => 'app-nine@example-nine'])->state)->toBe(States::ROUND1_OPEN);
 });
 
 test('the owner approving a HITL initiation opens round 1 and only then petitions go out', function (): void {
@@ -95,7 +95,7 @@ test('the owner approving a HITL initiation opens round 1 and only then petition
     $change = ledger()->approveInitiation($change, 'owner@example.com', 'Worth asking.');
 
     expect($change->state)->toBe(States::ROUND1_OPEN)
-        ->and(TestApp::$transport->recipients())->toBe(['moic@moic-suite'])
+        ->and(TestApp::$transport->recipients())->toBe(['app-one@example-one'])
         ->and(AuditEvent::query()->where('type', 'initiation.approved')->first()->actor)->toBe('owner:owner@example.com');
 });
 
@@ -109,10 +109,10 @@ test('the owner rejecting a HITL initiation ends it with no petition sent', func
 });
 
 test('every required voter approving closes round 1 as approved by tally', function (): void {
-    consumer('miapa@maipa', ['particle-academy/prism']);
+    consumer('app-four@example-three', ['particle-academy/prism']);
     $change = propose();
-    vote($change, 'moic@moic-suite');
-    vote($change, 'miapa@maipa', 'abstain');
+    vote($change, 'app-one@example-one');
+    vote($change, 'app-four@example-three', 'abstain');
 
     ledger()->tally();
 
@@ -124,9 +124,9 @@ test('every required voter approving closes round 1 as approved by tally', funct
 });
 
 test('the round does not close early while a required voter has not answered', function (): void {
-    consumer('miapa@maipa', ['particle-academy/prism']);
+    consumer('app-four@example-three', ['particle-academy/prism']);
     $change = propose();
-    vote($change, 'moic@moic-suite');
+    vote($change, 'app-one@example-one');
 
     ledger()->tally();
 
@@ -136,26 +136,26 @@ test('the round does not close early while a required voter has not answered', f
 test('a blocking conflict sends round 1 to revision, and the revised approach opens round 2 with a new digest', function (): void {
     $change = propose();
     $digest1 = $change->currentRound()->approach_digest;
-    vote($change, 'moic@moic-suite', 'conflict');
+    vote($change, 'app-one@example-one', 'conflict');
 
     ledger()->tally();
     expect($change->fresh()->state)->toBe(States::AWAITING_REVISION);
 
-    $change = ledger()->revise($change->fresh(), "Ship behind a config flag defaulting to allow for one minor.\nFlip the default in 0.141.", 'fancy@fancy-agi');
+    $change = ledger()->revise($change->fresh(), "Ship behind a config flag defaulting to allow for one minor.\nFlip the default in 0.141.", 'maintainer@example-home');
 
     expect($change->state)->toBe(States::ROUND2_OPEN)
         ->and($change->current_round)->toBe(2)
         ->and($change->currentRound()->approach_digest)->not->toBe($digest1)
-        ->and(petitionFor($change, 'moic@moic-suite')->nonce)->not->toBe(Petition::query()->where('change_id', $change->id)->orderBy('id')->first()->nonce);
+        ->and(petitionFor($change, 'app-one@example-one')->nonce)->not->toBe(Petition::query()->where('change_id', $change->id)->orderBy('id')->first()->nonce);
 });
 
 test('round 2 approval ends approved', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite', 'conflict');
+    vote($change, 'app-one@example-one', 'conflict');
     ledger()->tally();
-    $change = ledger()->revise($change->fresh(), 'Behind a flag.', 'fancy@fancy-agi');
+    $change = ledger()->revise($change->fresh(), 'Behind a flag.', 'maintainer@example-home');
 
-    vote($change, 'moic@moic-suite');
+    vote($change, 'app-one@example-one');
     ledger()->tally();
 
     expect($change->fresh()->state)->toBe(States::APPROVED);
@@ -163,36 +163,36 @@ test('round 2 approval ends approved', function (): void {
 
 test('a conflict in round 2 escalates to the owner, who can reject', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite', 'conflict');
+    vote($change, 'app-one@example-one', 'conflict');
     ledger()->tally();
-    $change = ledger()->revise($change->fresh(), 'Behind a flag.', 'fancy@fancy-agi');
-    vote($change, 'moic@moic-suite', 'conflict');
+    $change = ledger()->revise($change->fresh(), 'Behind a flag.', 'maintainer@example-home');
+    vote($change, 'app-one@example-one', 'conflict');
 
     ledger()->tally();
     expect($change->fresh()->state)->toBe(States::ESCALATED);
 
-    $change = ledger()->override($change->fresh(), 'owner@example.com', 'reject', 'MOIC cannot take this in either form.');
+    $change = ledger()->override($change->fresh(), 'owner@example.com', 'reject', 'App One cannot take this in either form.');
     expect($change->state)->toBe(States::REJECTED)
         ->and($change->decided_by)->toBe('owner:owner@example.com');
 });
 
 test('revising with an identical approach is refused: a round is a new question or nothing', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite', 'conflict');
+    vote($change, 'app-one@example-one', 'conflict');
     ledger()->tally();
 
-    expect(fn () => ledger()->revise($change->fresh(), $change->currentRound()->approach, 'fancy@fancy-agi'))->toThrow(Refused::class, 'approach_unchanged');
+    expect(fn () => ledger()->revise($change->fresh(), $change->currentRound()->approach, 'maintainer@example-home'))->toThrow(Refused::class, 'approach_unchanged');
 });
 
 test('the approach is frozen while a round is open: revise is refused outside awaiting_revision', function (): void {
     $change = propose();
 
-    expect(fn () => ledger()->revise($change, 'Something else.', 'fancy@fancy-agi'))->toThrow(Refused::class, 'invalid_state');
+    expect(fn () => ledger()->revise($change, 'Something else.', 'maintainer@example-home'))->toThrow(Refused::class, 'invalid_state');
 });
 
 test('a minor conflict does not force round 2: approved with notes', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite', 'conflict', ['impact' => [['app' => 'moic', 'paths' => ['docs/x.md'], 'severity' => 'minor', 'note' => 'Update a doc.']]]);
+    vote($change, 'app-one@example-one', 'conflict', ['impact' => [['app' => 'app-one', 'paths' => ['docs/x.md'], 'severity' => 'minor', 'note' => 'Update a doc.']]]);
 
     ledger()->tally();
 
@@ -219,18 +219,18 @@ test('no required voters and a stale census escalates: an empty room is not a ro
 });
 
 test('internal consumers are never petitioned', function (): void {
-    consumer('px-ui-sandbox', ['particle-academy/prism'], extra: ['internal' => true]);
+    consumer('internal-app', ['particle-academy/prism'], extra: ['internal' => true]);
 
     propose();
 
-    expect(TestApp::$transport->recipients())->toBe(['moic@moic-suite']);
+    expect(TestApp::$transport->recipients())->toBe(['app-one@example-one']);
 });
 
 test('watchers are informed: petitioned, but their silence blocks nothing', function (): void {
-    consumer('civi@civi', [], extra: ['watches' => [['ecosystem' => 'composer', 'name' => 'particle-academy/prism']]]);
+    consumer('app-eight@example-eight', [], extra: ['watches' => [['ecosystem' => 'composer', 'name' => 'particle-academy/prism']]]);
     $change = propose();
-    expect(petitionFor($change, 'civi@civi')->tier)->toBe('informed');
-    vote($change, 'moic@moic-suite');
+    expect(petitionFor($change, 'app-eight@example-eight')->tier)->toBe('informed');
+    vote($change, 'app-one@example-one');
 
     pastDeadline($change);
     ledger()->tally();
@@ -265,10 +265,10 @@ test('the owner can override at ANY point, a reason is required, and the overrid
 })->with(['awaiting_owner', 'round1_open', 'escalated']);
 
 test('approving over open conflicts requires acknowledging each one', function (): void {
-    consumer('miapa@maipa', ['particle-academy/prism']);
+    consumer('app-four@example-three', ['particle-academy/prism']);
     $change = propose();
-    $a = vote($change, 'moic@moic-suite', 'conflict')->vote;
-    $b = vote($change, 'miapa@maipa', 'conflict')->vote;
+    $a = vote($change, 'app-one@example-one', 'conflict')->vote;
+    $b = vote($change, 'app-four@example-three', 'conflict')->vote;
 
     expect(fn () => ledger()->override($change->fresh(), 'owner@example.com', 'approve', 'Ship it.', [$a->id]))
         ->toThrow(Refused::class, 'acknowledge_conflicts');
@@ -280,22 +280,22 @@ test('approving over open conflicts requires acknowledging each one', function (
 
 test('an approved Change can be revoked by the owner; the initiator can withdraw a live one', function (): void {
     $approved = propose();
-    vote($approved, 'moic@moic-suite');
+    vote($approved, 'app-one@example-one');
     ledger()->tally();
     $revoked = ledger()->revoke($approved->fresh(), 'owner@example.com', 'Found a second consumer.');
 
     $live = propose(['title' => 'another']);
-    $withdrawn = ledger()->withdraw($live, 'fancy@fancy-agi');
+    $withdrawn = ledger()->withdraw($live, 'maintainer@example-home');
 
     expect($revoked->state)->toBe(States::REVOKED)
         ->and($withdrawn->state)->toBe(States::WITHDRAWN)
-        ->and(fn () => ledger()->withdraw($live->fresh(), 'fancy@fancy-agi'))->toThrow(Refused::class, 'invalid_state')
+        ->and(fn () => ledger()->withdraw($live->fresh(), 'maintainer@example-home'))->toThrow(Refused::class, 'invalid_state')
         ->and(fn () => ledger()->withdraw(propose(['title' => 'third']), 'someone@else'))->toThrow(Refused::class, 'not_initiator');
 });
 
 test('every transition is in the audit log, in order', function (): void {
     $change = propose();
-    vote($change, 'moic@moic-suite');
+    vote($change, 'app-one@example-one');
     ledger()->tally();
 
     expect(AuditEvent::query()->where('change_id', $change->id)->orderBy('seq')->pluck('type')->all())

@@ -68,7 +68,7 @@ function hitlChange(): Change
 /** @param array<string, mixed> $config */
 function genieApp(mixed $response, array $config = []): Factory
 {
-    councilApp(['council.notify.genie' => true, 'council.notify.to' => 'fancy@fancy-agi', ...$config]);
+    councilApp(['council.notify.genie' => true, 'council.notify.to' => 'maintainer@example-home', ...$config]);
     $http = new Factory;
     $http->fake(['*' => $response]);
     app()->instance(Factory::class, $http);
@@ -122,12 +122,12 @@ dataset('owner events', [
         ledger()->revoke($change, 'ada', 'changed my mind');
     }, ['override_approve', 'revoked'], States::REVOKED],
     'round tally closed' => [function (): void {
-        consumer('moic@moic-suite', ['particle-academy/prism']);
-        vote(propose(), 'moic@moic-suite', 'approve');
+        consumer('app-one@example-one', ['particle-academy/prism']);
+        vote(propose(), 'app-one@example-one', 'approve');
         ledger()->tally();
     }, ['round1_closed'], States::APPROVED],
     'escalation to the owner' => [function (): void {
-        consumer('moic@moic-suite', ['particle-academy/prism']);
+        consumer('app-one@example-one', ['particle-academy/prism']);
         $change = propose();
         pastDeadline($change);
         ledger()->tally(); // extended
@@ -176,10 +176,10 @@ test('a refused transition notifies nobody', function (): void {
 
 test('transitions that are not owner events notify nobody', function (): void {
     $recorder = recorderApp();
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     $change = propose();
-    ledger()->setChangeSilencePolicy($change, 'moic@moic-suite', 'proceed_and_notify', 'ada');
-    ledger()->withdraw($change, 'fancy@fancy-agi');
+    ledger()->setChangeSilencePolicy($change, 'app-one@example-one', 'proceed_and_notify', 'ada');
+    ledger()->withdraw($change, 'maintainer@example-home');
 
     expect($recorder->events)->toBe([]);
 });
@@ -229,7 +229,7 @@ test('the config switch binds the Genie notifier', function (): void {
 });
 
 test('a 201 is recorded as sent, with the contract body', function (): void {
-    $http = genieApp(Factory::response(['ok' => true, 'messageId' => 'm1', 'to' => 'fancy@fancy-agi', 'delivery' => 'push'], 201));
+    $http = genieApp(Factory::response(['ok' => true, 'messageId' => 'm1', 'to' => 'maintainer@example-home', 'delivery' => 'push'], 201));
 
     ledger()->approveInitiation(hitlChange(), 'ada');
 
@@ -241,7 +241,7 @@ test('a 201 is recorded as sent, with the contract body', function (): void {
             && $request->method() === 'POST'
             && $request->header('Authorization') === ['Bearer '.NOTIFY_TOKEN]
             && $request->hasHeader('Origin') === false
-            && $body['to'] === 'fancy@fancy-agi'
+            && $body['to'] === 'maintainer@example-home'
             && $body['subject'] === 'Change Council CC-fancy-0001: initiation approved'
             && $body['level'] === 'success'
             && $body['link'] === 'https://lab.example.test/council/changes/CC-fancy-0001'
@@ -364,11 +364,11 @@ test('the dedupeKey is council:{ref}:{event}, distinct per event', function (): 
 
 test('a notice carries refs, states and counts, never free text', function (): void {
     $http = genieApp(Factory::response(['ok' => true], 201));
-    consumer('moic@moic-suite', ['particle-academy/prism']);
-    consumer('prism@prism-agi', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
+    consumer('app-ten@example-ten', ['particle-academy/prism']);
     $change = propose(['title' => 'TITLE-SENTINEL title text']);
-    vote($change, 'moic@moic-suite', 'conflict', ['impact' => [['app' => 'moic', 'paths' => ['a.php'], 'severity' => 'blocker', 'note' => 'REPLY-SENTINEL note']], 'alternative' => 'REPLY-SENTINEL alt']);
-    vote($change, 'prism@prism-agi', 'abstain', ['reason' => 'REPLY-SENTINEL reason']);
+    vote($change, 'app-one@example-one', 'conflict', ['impact' => [['app' => 'app-one', 'paths' => ['a.php'], 'severity' => 'blocker', 'note' => 'REPLY-SENTINEL note']], 'alternative' => 'REPLY-SENTINEL alt']);
+    vote($change, 'app-ten@example-ten', 'abstain', ['reason' => 'REPLY-SENTINEL reason']);
     ledger()->tally(); // round 1 closes on a blocking conflict
     $blocking = ledger()->openConflicts($change->fresh());
     ledger()->override($change->fresh(), 'ada', 'approve', 'OWNER-SENTINEL reason', $blocking);
@@ -472,8 +472,8 @@ test('a whitelisted propose fires no awaiting_owner notice', function (string $s
     expect($change->state)->toBe(States::ROUND1_OPEN)
         ->and($recorder->events)->toBe([]);
 })->with([
-    'whitelisted agent' => ['agent_finding', 'fancy@fancy-agi'],
-    'whitelisted github author' => ['github_issue', 'wishborn'],
+    'whitelisted agent' => ['agent_finding', 'maintainer@example-home'],
+    'whitelisted github author' => ['github_issue', 'example-maintainer'],
 ]);
 
 test('a rolled-back propose fires no awaiting_owner notice', function (): void {
@@ -540,7 +540,7 @@ test('the awaiting_owner dedupeKey is council:{ref}:awaiting_owner, one per Chan
 
 test('the escalated notice says plainly that the owner must decide', function (): void {
     $http = genieApp(Factory::response(['ok' => true], 201));
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     $change = propose();
     pastDeadline($change);
     ledger()->tally(); // extended

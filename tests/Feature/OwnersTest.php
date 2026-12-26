@@ -13,7 +13,7 @@ use Illuminate\Contracts\Auth\Access\Gate;
 /*
  * `council.owners` (env COUNCIL_OWNERS): the package's own owner list, the
  * authorizer a host can opt into with Council::authorizeOwners(). Same
- * semantics as the list fancy-labs built for itself on 2026-10-29, so the lab
+ * semantics as the list a host lab built for itself on 2026-10-29, so it
  * can switch to this one: emails, comma-separated, compared trimmed and
  * case-insensitively, and an EMPTY list allows nobody.
  */
@@ -120,15 +120,15 @@ test('over HTTP: the owner reads and acts, another login gets 403 everywhere and
     ownersApp(['owner@example.com']);
     app()->instance(PageRenderer::class, new JsonPageRenderer);
     Council::routes(['middleware' => []]);
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
     propose();
     $owner = User::create(['name' => 'Ada', 'email' => 'OWNER@example.com']);
     $eve = User::create(['name' => 'Eve', 'email' => 'eve@example.com']);
 
     expect(http('GET', '/api/v1/changes', null, $eve)['status'])->toBe(403)
         ->and(http('GET', '', null, $eve)['status'])->toBe(403)
-        ->and(http('PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify'], $eve)['status'])->toBe(403)
+        ->and(http('PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify'], $eve)['status'])->toBe(403)
         ->and(\ChangeCouncil\Models\Consumer::query()->value('silence_policy'))->toBe('escalate')
         ->and(http('GET', '/api/v1/changes', null, $owner)['status'])->toBe(200)
-        ->and(http('PUT', '/api/v1/consumers/moic@moic-suite/silence-policy', ['policy' => 'proceed_and_notify'], $owner)['status'])->toBe(200);
+        ->and(http('PUT', '/api/v1/consumers/app-one@example-one/silence-policy', ['policy' => 'proceed_and_notify'], $owner)['status'])->toBe(200);
 });

@@ -20,7 +20,7 @@ return new class extends Migration
     {
         Schema::create('council_consumers', function (Blueprint $table): void {
             $table->id();
-            $table->string('address')->unique();           // Genie agent address, e.g. moic@moic-suite
+            $table->string('address')->unique();           // Genie agent address, e.g. app-one@example-one
             $table->string('workspace')->nullable();
             $table->json('packages');                      // [{ecosystem, name, constraint, apis?}]
             $table->json('watches');                       // [{ecosystem, name}] informed, never required

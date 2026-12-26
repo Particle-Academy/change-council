@@ -14,7 +14,7 @@ than report a pass that nothing gated.
 ```bash
 node council/check.mjs                                  # previous v* tag -> HEAD
 node council/check.mjs --from v1.4.0 --to v1.5.0 --json --out report.json
-node council/check.mjs --release-notes notes.md        # Prism's "BREAKING CHANGE:" line
+node council/check.mjs --release-notes notes.md        # reads a "BREAKING CHANGE:" line
 node council/check.mjs --from-dts old/dist --to-dts new/dist   # dist/ not committed
 ```
 
@@ -47,7 +47,7 @@ same on every machine. The report (`change-council/report.v1`) also carries
 | `declared-breaking` | A `BREAKING` marker in a new CHANGELOG entry; `BREAKING CHANGE:` in `--release-notes`, in the annotated tag message of `--to`, or in a commit message between the refs. | `No breaking changes.` (recorded on the report as `declared`). |
 | `contract` and any custom class | A committed surface snapshot losing an item (major), an item's value changing (the snapshot's `changed` severity, default major). | An item added (info). |
 
-### Surface snapshots: how Prism's classes plug in
+### Surface snapshots: how custom classes plug in
 
 Anything the built-in extractors cannot read (MCP tool names and input schemas,
 artisan signatures, published config keys, event names, ACP
@@ -65,7 +65,7 @@ it describes:
 - A bare object (keys are items) or a bare array of strings also works.
 - `changed: "info"` makes value movement info-only (a price change) while a
   removed row stays major.
-- Other paths map in through `.council/contracts.json`, e.g. Prism's corpus:
+- Other paths map in through `.council/contracts.json`, e.g. a test corpus:
   `{"surfaces": [{"path": "suites/*/cases.json", "class": "corpus-expectation"}]}`.
 
 ## Waivers (listed in the report, never counted, never silent)
@@ -88,7 +88,7 @@ it describes:
   "surfaces": [{"path": "suites/*/cases.json", "class": "corpus-expectation", "changed": "major"}],
   "dts": [],
   "bundled": ["some-lib-inlined-by-tsup"],
-  "firstParty": ["@prism/"]
+  "firstParty": ["@example/"]
 }
 ```
 

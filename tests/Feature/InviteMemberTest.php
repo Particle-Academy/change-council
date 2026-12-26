@@ -38,7 +38,7 @@ function inviteApp(Closure $authorize, ?FakeStepUp $stepUp = null): User
     }
     app()->instance(PageRenderer::class, new JsonPageRenderer);
     Council::routes(['middleware' => []]);
-    consumer('moic@moic-suite', ['particle-academy/prism']);
+    consumer('app-one@example-one', ['particle-academy/prism']);
 
     return User::create(['name' => 'Ada', 'email' => 'ada@example.com']);
 }
@@ -157,11 +157,11 @@ test('a duplicate invite over HTTP is a 200 with invited false, writes nothing a
     $owner = inviteApp(fn (): bool => true, $fake);
     $events = AuditEvent::query()->count();
 
-    $response = http('POST', '/api/v1/members', ['address' => 'moic@moic-suite', 'weight' => 4], $owner);
+    $response = http('POST', '/api/v1/members', ['address' => 'app-one@example-one', 'weight' => 4], $owner);
 
     expect($response['status'])->toBe(200)
         ->and($response['body']['invited'])->toBeFalse()
-        ->and($response['body']['member']['address'])->toBe('moic@moic-suite')
+        ->and($response['body']['member']['address'])->toBe('app-one@example-one')
         ->and($response['body']['member']['weight'])->toBe(1)
         ->and(AuditEvent::query()->count())->toBe($events)
         ->and(CensusRequest::query()->count())->toBe(0)
@@ -223,9 +223,9 @@ test('an invalid body is a 422 before any challenge', function (array $body): vo
 
 test('re-inviting a removed member over HTTP is a 409', function (): void {
     $owner = inviteApp(fn (): bool => true);
-    ledger()->removeMember('moic@moic-suite', 'owner@example.com');
+    ledger()->removeMember('app-one@example-one', 'owner@example.com');
 
-    expect(http('POST', '/api/v1/members', ['address' => 'moic@moic-suite'], $owner)['status'])->toBe(409);
+    expect(http('POST', '/api/v1/members', ['address' => 'app-one@example-one'], $owner)['status'])->toBe(409);
 });
 
 test('the Index page gets the invite endpoint', function (): void {

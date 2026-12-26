@@ -14,7 +14,7 @@ Two halves, one repo:
 - **The ledger**, `particle-academy/change-council`: a Laravel package for a lab.
   Proposals, two voting rounds, per-consumer silence policy, owner decisions,
   an append-only hash-chained audit log, Ed25519-signed decision records, a JSON
-  API, an Overwatch feed, and lab pages built from react-fancy.
+  API, an aggregator feed, and lab pages built from react-fancy.
 
 > **Pre-1.0, and report-only.** Phases 1 and 2 of the design. Nothing gates a
 > release yet: the detector exits 0 whatever it finds, and decision records are
@@ -138,6 +138,24 @@ rejected, override, revoke, a closed tally and escalation. The notice carries re
 audited, never thrown. See the
 [quick start](docs/laravel-quickstart.md#6-owner-event-notices-optional).
 
+### Members
+
+The package ships no members. Name yours in `council.members`, or in a JSON
+file (`council.members_file`, env `COUNCIL_MEMBERS_FILE`; absolute, or relative
+to the app's base path) holding a list of the same rows, then run
+`php artisan council:seed-consumers`:
+
+```json
+[{"address": "app-one@example-one", "packages": [{"ecosystem": "npm", "name": "@example/widgets", "constraint": "^1.0"}]}]
+```
+
+Only `address` is required. A row may also carry `watches`, `silence_policy`
+(default `escalate`), `source` (default `declared`), `internal` and `notes`.
+Config rows are read first, then file rows; a repeated address only adds its
+missing packages. A missing file, bad JSON or a bad row throws, naming it, and
+nothing is seeded. Re-seeding never changes an existing silence policy and never
+brings back a removed member.
+
 ### Your first-party packages (the census)
 
 A [census](docs/census.md) keeps only the packages your estate publishes and
@@ -149,11 +167,11 @@ so a council for any other estate must set its own:
 ```php
 // config/council.php
 'census' => [
-    'publisher' => 'Prism', // named in the census request
+    'publisher' => 'Example Co', // named in the census request
     'first_party' => [
-        'composer' => ['patterns' => ['prism-php/*']],
-        'npm' => ['patterns' => ['@prism-ai/*']],
-        'pypi' => ['patterns' => ['prism-ai-*'], 'names' => ['prism-conformance']],
+        'composer' => ['patterns' => ['example-co/*']],
+        'npm' => ['patterns' => ['@example-co/*']],
+        'pypi' => ['patterns' => ['example-ai-*'], 'names' => ['example-conformance']],
     ],
 ],
 ```
@@ -182,7 +200,7 @@ so a council for any other estate must set its own:
 - [Petitions and replies](docs/petitions.md): initiation, the clerk loop, wire formats, tally and silence
 - [The census](docs/census.md): members list what their lockfiles install; `COUNCIL-CENSUS v1`
 - [Decision records](docs/decision-records.md): `decision.v1`, signing, verification, the audit chain
-- [The Overwatch feed](docs/feed.md): `feed.v1`, the signed webhook, open questions for civi
+- [The aggregator feed](docs/feed.md): `feed.v1`, the signed webhook, open questions for a reader
 - [Lab UI](docs/lab-ui.md): the pages, and how they were checked in a real browser
 
 ## Requirements

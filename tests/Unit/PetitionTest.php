@@ -12,12 +12,12 @@ use ChangeCouncil\Tests\Support\TestApp;
 
 beforeEach(function (): void {
     councilApp();
-    consumer('moic@moic-suite', ['particle-academy/prism'], extra: ['census_at' => \Illuminate\Support\Carbon::parse('2026-10-20')]);
+    consumer('app-one@example-one', ['particle-academy/prism'], extra: ['census_at' => \Illuminate\Support\Carbon::parse('2026-10-20')]);
 });
 
 test('the petition text follows the v1 format exactly', function (): void {
     $change = propose();
-    $petition = petitionFor($change, 'moic@moic-suite');
+    $petition = petitionFor($change, 'app-one@example-one');
     $text = TestApp::$transport->queued[0]['text'];
     $lines = explode("\n", $text);
 
@@ -53,11 +53,11 @@ test('the summary between the rules carries packages, classes, the approach and 
 
 test('council:petitions lists the outgoing petitions for the clerk, and --mark-sent records a result', function (): void {
     $change = propose();
-    $petition = petitionFor($change, 'moic@moic-suite');
+    $petition = petitionFor($change, 'app-one@example-one');
 
     $listed = json_decode(runCommand('council:petitions', ['--json' => true]), true);
     expect($listed)->toHaveCount(1)
-        ->and($listed[0])->toMatchArray(['petition' => $petition->id, 'to' => 'moic@moic-suite'])
+        ->and($listed[0])->toMatchArray(['petition' => $petition->id, 'to' => 'app-one@example-one'])
         ->and($listed[0]['text'])->toStartWith('COUNCIL-PETITION v1');
 
     runCommand('council:petitions', ['--mark-sent' => (string) $petition->id, '--result' => '{"result":{"content":[{"type":"text","text":"Sent.\n{\"ok\":true,\"id\":\"m-1\"}"}]}}']);

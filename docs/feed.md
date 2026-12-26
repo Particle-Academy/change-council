@@ -1,8 +1,8 @@
-# The Overwatch feed
+# The aggregator feed
 
-civi's "Overwatch" contract is unknown (civi is unreachable), so the feed is
+The reader's contract is not fixed, so the feed is
 generic, versioned and read-only. Both a pull endpoint and a signed push exist;
-civi picks.
+the reader picks.
 
 ## Pull
 
@@ -26,8 +26,7 @@ civi picks.
   Pass `cursor` back as `since`. Each event's `hash` is its link in the audit
   chain, so a reader can check continuity.
 - `changes` snapshots every Change the page's events touched.
-- `origin` is on every page, so one Overwatch can merge several labs
-  (fancy-labs, Prism's lab).
+- `origin` is on every page, so one aggregator can merge several labs.
 - Reply free text never appears: a `note` or `reason` in event data is replaced
   by `[text in the lab]`.
 
@@ -54,12 +53,12 @@ Additive changes stay `feed.v1`: a new event type, a new optional field, a new
 state or class. Readers must ignore what they do not know. Removing or renaming
 anything is `feed.v2`, served beside v1.
 
-## Open questions for civi (through the owner)
+## Open questions for a reader of this feed
 
-1. Pull or push? Where is Overwatch hosted, and can it reach a `.gen` lab, or
+1. Pull or push? Where is the reader hosted, and can it reach the lab, or
    must the lab push out?
 2. Auth: is the Ed25519 signature acceptable for push, and what credential
-   does Overwatch present for pull (the host maps it to the `feed` ability)?
+   does the reader present for pull (the host maps it to the `feed` ability)?
 3. Does it need every event, or Change snapshots only? Retention and backfill?
-4. Will it ever need to write back (owner decisions from Overwatch)? v1 says no.
+4. Will it ever need to write back (owner decisions from the reader)? v1 says no.
 5. Will it aggregate several origins? Every page already carries `origin`.

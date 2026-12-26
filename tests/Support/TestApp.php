@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
 /**
  * A hand-built Laravel kernel for the suite: the framework this package
  * integrates with, booted directly, with no orchestra/testbench (the same
- * approach as charlotte's TestApp).
+ * approach as our other Laravel packages).
  *
  * In-memory SQLite and the array cache, so every test is hermetic and nothing
  * leaves the process. Petitions go to a {@see FakeTransport}; nothing here can
@@ -57,7 +57,7 @@ final class TestApp
                     'secret_key' => base64_encode(sodium_crypto_sign_secretkey($keys)),
                     'public_keys' => [],
                 ],
-                'whitelist' => ['agents' => ['fancy@fancy-agi'], 'github_authors' => ['wishborn'], 'github_authors_file' => null],
+                'whitelist' => ['agents' => ['maintainer@example-home'], 'github_authors' => ['example-maintainer'], 'github_authors_file' => null],
                 'lab_url' => 'https://lab.example.test/council',
             ],
         ]);

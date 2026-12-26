@@ -6,12 +6,12 @@ return [
 
     /*
     | This ledger's origin: the `<origin>` in `CC-<origin>-0007`. One per lab,
-    | so one Overwatch can merge several ledgers (fancy, prism, ...).
+    | so one aggregator can merge several ledgers.
     */
     'origin' => env('COUNCIL_ORIGIN', 'fancy'),
 
-    // Where a petition tells the agent it can read the Change.
-    'lab_url' => env('COUNCIL_LAB_URL', 'https://flabs.gen/council'),
+    // Where a petition tells the agent it can read the Change. Default: APP_URL + /council.
+    'lab_url' => env('COUNCIL_LAB_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/council'),
 
     /*
     | Who owns the ledger: login emails, comma-separated in COUNCIL_OWNERS,
@@ -63,8 +63,24 @@ return [
         'max' => (int) env('COUNCIL_MAX_WEIGHT', 1000),
     ],
 
+    /*
+    | The members `council:seed-consumers` adds. The package ships none. Rows
+    | are read from here, then from `members_file`: an absolute path, or one
+    | relative to the app's base path, of a JSON file holding a list of the same
+    | rows. Only `address` is required:
+    |
+    |   ['address' => 'app-one@example-one',
+    |    'packages' => [['ecosystem' => 'npm', 'name' => '@example/widgets', 'constraint' => '^1.0']],
+    |    'watches' => [['ecosystem' => 'composer', 'name' => 'example/tools']],
+    |    'silence_policy' => 'escalate', 'source' => 'declared', 'internal' => false, 'notes' => '']
+    |
+    | A missing file, bad JSON or a bad row throws; nothing is seeded.
+    */
+    'members' => [],
+    'members_file' => env('COUNCIL_MEMBERS_FILE'),
+
     // Owner-set member project fields: the longest each may be.
-    'members' => [
+    'member_limits' => [
         'project_name_max' => 200,
         'project_description_max' => 5000,
     ],
@@ -106,7 +122,7 @@ return [
     */
     'genie' => [
         'agent_addresses' => [
-            // 'agent_81bb07b176c871d7e70d4c45afed1cf1' => 'tynn@tynn',
+            // 'agent_0123456789abcdef0123456789abcdef' => 'app-one@example-one',
         ],
     ],
 
@@ -117,7 +133,8 @@ return [
     | its AUTHOR is a listed login; every other issue goes to HITL.
     |
     | agents: literal Genie addresses (plus any consumer row marked whitelisted)
-    | github_authors: literal logins; github_authors_file: a trusted-authors.txt
+    | github_authors: literal logins, comma-separated in COUNCIL_GITHUB_AUTHORS;
+    | github_authors_file: a trusted-authors.txt. All empty until you set them.
     |
     | Owner decisions are not configured here: they go through the lab UI only,
     | behind the host's authorization hook (the `owner` ability). No artisan
@@ -125,12 +142,12 @@ return [
     */
     'whitelist' => [
         'agents' => array_filter(explode(',', (string) env('COUNCIL_WHITELIST_AGENTS', ''))),
-        'github_authors' => ['wishborn'],
+        'github_authors' => array_values(array_filter(array_map('trim', explode(',', (string) env('COUNCIL_GITHUB_AUTHORS', ''))))),
         'github_authors_file' => env('COUNCIL_TRUSTED_AUTHORS_FILE'),
     ],
 
     /*
-    | Ed25519 signing for decision records and the Overwatch webhook, through
+    | Ed25519 signing for decision records and the feed webhook, through
     | PHP's built-in sodium. `php artisan council:keygen` prints a pair.
     | secret_key: base64 of the 64-byte secret key. public_keys: key_id => base64
     | of a 32-byte public key (every key a record may be verified against).
@@ -147,7 +164,7 @@ return [
         'script' => null, // null: the copy shipped in this package
     ],
 
-    // Overwatch push. Off until a URL is set. The pull feed is always available
+    // Feed webhook push. Off until a URL is set. The pull feed is always available
     // to a principal holding the `feed` ability.
     'feed' => [
         'webhook_url' => env('COUNCIL_FEED_WEBHOOK_URL'),
@@ -181,11 +198,11 @@ return [
     'pages' => [
         // Lab pages poll slowly: a lab is served by ONE php-cgi worker.
         'poll_ms' => 15000,
-        // Where `vendor:publish --tag=council-pages` copies the TSX. Prism's
-        // lab globs ./pages/**, fancy-labs globs ./Pages/**.
+        // Where `vendor:publish --tag=council-pages` copies the TSX. Match the
+        // case of the root your Inertia resolver globs (pages or Pages).
         'publish_path' => 'js/Pages/Council',
         // Each page draws its own Changes/Members row. A host that renders the
-        // pages inside its own navigation (fancy-labs does) sets this to false.
+        // pages inside its own navigation sets this to false.
         'show_nav' => (bool) env('COUNCIL_PAGES_SHOW_NAV', true),
     ],
 ];

@@ -11,10 +11,15 @@ final class SeedConsumersCommand extends Command
 {
     protected $signature = 'council:seed-consumers';
 
-    protected $description = 'Seed the known consumer agents (idempotent; never overwrites an owner-set silence policy)';
+    protected $description = 'Seed the configured members (idempotent; never overwrites an owner-set silence policy)';
 
     public function handle(): int
     {
+        if (ConsumerSeed::rows() === []) {
+            $this->info('consumers: nothing configured. Set council.members, or council.members_file (env COUNCIL_MEMBERS_FILE).');
+
+            return 0;
+        }
         $result = ConsumerSeed::seed();
         $this->info("consumers: {$result['created']} created, {$result['updated']} updated");
 

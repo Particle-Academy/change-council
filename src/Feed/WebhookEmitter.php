@@ -9,7 +9,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * The Overwatch push: the next feed page, POSTed with
+ * The feed push: the next feed page, POSTed with
  *
  *   Council-Key-Id: <key_id>
  *   Council-Signature: t=<unix>,ed25519=<base64 signature over "<t>.<body>">

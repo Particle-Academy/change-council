@@ -11,7 +11,7 @@ final class PushFeedCommand extends Command
 {
     protected $signature = 'council:push-feed';
 
-    protected $description = 'Push the next feed page to the Overwatch webhook (signed; backs off; dead-letters)';
+    protected $description = 'Push the next feed page to the feed webhook (signed; backs off; dead-letters)';
 
     public function handle(): int
     {

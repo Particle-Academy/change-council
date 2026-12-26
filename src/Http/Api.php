@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 /**
- * The transport contract without a framework (charlotte's shape): each method
+ * The transport contract without a framework: each method
  * takes the authenticated principal and the decoded body, and returns a status
  * plus JSON. Order of checks: principal present, Change found, then the
  * authorization hook for the ability. Owner actions record `owner:<identity>`,

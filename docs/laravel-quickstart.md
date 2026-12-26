@@ -11,22 +11,32 @@ php artisan vendor:publish --tag=council-config
 php artisan vendor:publish --tag=council-pages     # TSX into resources/js/Pages/Council
 php artisan migrate
 php artisan council:keygen                          # put COUNCIL_SIGNING_KEY in .env
-php artisan council:seed-consumers                  # the known consumers, escalate by default
+php artisan council:seed-consumers                  # the members you configure (see below)
 ```
 
 ```dotenv
 COUNCIL_ORIGIN=fancy
-COUNCIL_LAB_URL=https://flabs.gen/council
+COUNCIL_LAB_URL=https://council.example.test/council
 COUNCIL_SIGNING_KEY=...
-COUNCIL_WHITELIST_AGENTS=fancy@fancy-agi
+COUNCIL_WHITELIST_AGENTS=app-one@example-one
+COUNCIL_GITHUB_AUTHORS=example-maintainer
+COUNCIL_MEMBERS_FILE=council-members.json
 COUNCIL_OWNERS=owner@example.com
+```
+
+**Members.** The package ships none, so `council:seed-consumers` adds only what
+you name, in `council.members` or in the JSON file `COUNCIL_MEMBERS_FILE` points
+at (absolute, or relative to the app's base path):
+
+```json
+[{"address": "app-one@example-one", "packages": [{"ecosystem": "npm", "name": "@example/widgets"}]}]
 ```
 
 The pages render as `Council/Index`, `Council/Show`, `Council/Members` and
 `Council/Member`, so the published folder must be named `Council` with a
 capital C, under whatever root your Inertia `resolve` globs. The default
 (`js/Pages/Council`) fits a `./Pages/**` glob. A lab that globs `./pages/**`
-(Prism's) sets `council.pages.publish_path` to `js/pages/Council` before
+sets `council.pages.publish_path` to `js/pages/Council` before
 publishing: the root stays `pages`, the page folder stays `Council`.
 
 > **Case-sensitive filesystems (Linux, most CI and production hosts):** a
@@ -192,8 +202,8 @@ env is present, as booleans only.
 | `council:export <ref> --to=` | releaser | Write the signed decision record into a repo |
 | `council:verify-log` | anyone | Recompute the audit chain; exit 1 on a break |
 | `council:keygen` | operator | New Ed25519 pair (setup, not a decision) |
-| `council:seed-consumers` | operator | Seed known consumers (idempotent; never touches a silence policy) |
-| `council:push-feed` | scheduler | Push the next feed page to Overwatch |
+| `council:seed-consumers` | operator | Seed configured members (idempotent; never touches a silence policy) |
+| `council:push-feed` | scheduler | Push the next feed page to the feed webhook |
 | `council:pages-check [--path=]` | operator, CI | Are the published pages the ones this version ships? (read-only) |
 
 ## JSON API (`/council/api/v1`)

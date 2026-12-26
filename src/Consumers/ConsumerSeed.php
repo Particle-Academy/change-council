@@ -5,83 +5,130 @@ declare(strict_types=1);
 namespace ChangeCouncil\Consumers;
 
 use ChangeCouncil\Models\Consumer;
+use Illuminate\Container\Container;
+use InvalidArgumentException;
 
 /**
- * The known consumers, from `.ai/plans/change-council.md` section 3.3 and the
- * MOIC addendum (2026-10-27). Seed data, NOT the registry: rows are `inferred`
- * (or `declared` where the consumer said so through Prism) and have no census,
- * so a Change with no required voters escalates until the census runs.
+ * The members a host names for itself: `council.members`, then the rows of the
+ * JSON file `council.members_file`. The package ships none. Seed data, NOT the
+ * registry: a seeded member has no census, so a Change with no required voters
+ * escalates until the census runs.
  *
- * Every row defaults to `silence_policy: escalate`. Re-seeding adds missing
- * rows and missing packages; it never touches an owner-set silence policy, a
- * whitelist flag or a census, and it never touches a member the owner removed
- * (`Ledger::removeMember()`): a removed row stays removed.
+ * A row is `{address, source?, packages?, watches?, silence_policy?,
+ * internal?, notes?}`. Every row is checked before anything is written, and a
+ * bad one throws, naming where it is.
  *
- * tribeshare@tribetrip was removed from the council by the owner on 2026-11-08,
- * so it is no longer seeded on a fresh install either.
+ * Re-seeding adds missing rows and missing packages; it never touches an
+ * owner-set silence policy, a whitelist flag or a census, and it never touches
+ * a member the owner removed (`Ledger::removeMember()`): a removed row stays
+ * removed.
  */
 final class ConsumerSeed
 {
-    private const C = 'composer';
+    private const KEYS = ['address', 'source', 'packages', 'watches', 'silence_policy', 'internal', 'notes'];
 
-    private const N = 'npm';
+    /** Project-field limits lived under `council.members` in configs published earlier; they are not rows. */
+    private const LEGACY_LIMITS = ['project_name_max' => true, 'project_description_max' => true];
 
-    /** @return list<array{address: string, source: string, internal?: bool, packages: list<array>, watches?: list<array>, notes: string}> */
+    /** @return list<array{address: string, source: string, packages: list<array{ecosystem: string, name: string, constraint: string}>, watches: list<array{ecosystem: string, name: string}>, internal: bool, notes: string, silence_policy: string}> */
     public static function rows(): array
     {
-        $c = fn (string $name, string $constraint = '*') => ['ecosystem' => self::C, 'name' => 'particle-academy/'.$name, 'constraint' => $constraint];
-        $n = fn (string $name, string $constraint = '*') => ['ecosystem' => self::N, 'name' => '@particle-academy/'.$name, 'constraint' => $constraint];
+        $app = Container::getInstance();
+        $config = $app->make('config');
 
-        return [
-            [
-                'address' => 'moic@moic-suite',
-                'source' => 'declared',
-                'packages' => [
-                    // MOIC's Prism set, declared via Prism 2026-10-27: PHP only, exact pins.
-                    $c('prism', '0.131.0'), $c('prism-harness', '0.13.0'), $c('prism-opentelemetry', '0.5.2'), $c('prism-perplexity', '0.3.0'),
-                    // Fancy, inferred (memory + kit-changes.md + the MOIC editing plans).
-                    $c('fancy-flow-php'), $n('fancy-flow'), $n('react-fancy'), $n('fancy-slides'), $n('fancy-inertia'), $n('fancy-app-update'),
-                    $c('fine-print'), $c('fancy-cms'), $c('holy-sheet'), $c('last-word'),
-                ],
-                // "about to be adopted": informed until MOIC declares it.
-                'watches' => [['ecosystem' => self::C, 'name' => 'particle-academy/prism-memory']],
-                'notes' => 'Prism set declared by MOIC via Prism (2026-10-27), exact pins on main and dev. prism-memory to be added when adopted. Fancy set inferred.',
-            ],
-            [
-                'address' => 'tynn@tynn',
-                'source' => 'inferred',
-                'packages' => [$n('react-fancy'), $n('agent-integrations'), $n('fancy-term-host'), $n('fancy-pty'), $n('prism-acp'), $n('prism-mcp-server-ts'), $n('prism-harness-ts'), $n('dark-slide'), $n('holy-sheet')],
-                'notes' => 'Genie 2. Prism TS set per Prism (2026-10-27); no prism PHP. Genie plugins generate with dark-slide and holy-sheet.',
-            ],
-            [
-                'address' => 'miapa@maipa',
-                'source' => 'inferred',
-                'packages' => [$n('react-fancy'), $n('agent-integrations'), $n('prism-acp')],
-                'notes' => 'Python backend.',
-            ],
-            [
-                'address' => 'weaver@weaver',
-                'source' => 'inferred',
-                'packages' => [$c('prism-harness')],
-                'notes' => 'Owns fancy-connector-core (a producer). Consumes prism-harness per Prism.',
-            ],
-            [
-                'address' => 'guardcard@guardcard-net',
-                'source' => 'inferred',
-                'packages' => [$n('react-fancy'), $c('laravel-jobs'), $n('teachers-aid-ui')],
-                'notes' => 'Uses react-fancy useFancyForm. Reachable as of 2026-10-27.',
-            ],
-            [
-                'address' => 'b-mo-fluid@ps-mapper',
-                'source' => 'declared',
-                'packages' => [$n('react-fancy'), $n('fancy-compliance-ui'), $c('fancy-compliance'), $n('agent-integrations')],
-                'notes' => 'PS Mapper (Bridge). Added by the owner on 2026-11-08: the only consumer of fancy-compliance-ui.',
-            ],
-            // Ours: derived from lockfiles, covered by the dogfood rule, never petitioned.
-            ['address' => 'px-ui-sandbox', 'source' => 'lockfile', 'internal' => true, 'packages' => [], 'notes' => 'The showcase; dogfoods every release.'],
-            ['address' => 'fancy-starter-kit', 'source' => 'lockfile', 'internal' => true, 'packages' => [], 'notes' => 'Starter kit lockstep rule.'],
-            ['address' => 'fancy-labs', 'source' => 'lockfile', 'internal' => true, 'packages' => [], 'notes' => 'The lab.'],
-        ];
+        $members = $config->get('council.members') ?? [];
+        if (is_array($members)) {
+            $members = array_diff_key($members, self::LEGACY_LIMITS);
+        }
+        if (! is_array($members) || ! array_is_list($members)) {
+            throw new InvalidArgumentException('council.members must be a list of member rows.');
+        }
+        $rows = self::validated($members, 'council.members');
+
+        $file = $config->get('council.members_file');
+        if ($file === null || $file === '') {
+            return $rows;
+        }
+        if (! is_string($file)) {
+            throw new InvalidArgumentException('council.members_file must be a path to a JSON file.');
+        }
+        $path = preg_match('#^([A-Za-z]:)?[\\\\/]#', $file) === 1 ? $file : $app->basePath($file);
+        $where = "council.members_file {$path}";
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new InvalidArgumentException("{$where} is missing or cannot be read.");
+        }
+        $json = (string) file_get_contents($path);
+        // Decoded to objects first: an associative decode cannot tell {} from [].
+        $top = json_decode($json);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            throw new InvalidArgumentException("{$where} is not valid JSON: ".json_last_error_msg().'.');
+        }
+        if (! is_array($top)) {
+            throw new InvalidArgumentException("{$where} must hold a list of member rows.");
+        }
+
+        return [...$rows, ...self::validated((array) json_decode($json, true), $where)];
+    }
+
+    /**
+     * @param list<mixed> $rows
+     * @return list<array>
+     */
+    private static function validated(array $rows, string $where): array
+    {
+        $out = [];
+        foreach ($rows as $index => $row) {
+            $fail = fn (string $why) => new InvalidArgumentException("{$where} row {$index}: {$why}.");
+            if (! is_array($row) || ($row !== [] && array_is_list($row))) {
+                throw $fail('a member row must be an object');
+            }
+            $unknown = array_diff(array_keys($row), self::KEYS);
+            if ($unknown !== []) {
+                throw $fail('unknown key `'.implode('`, `', $unknown).'`');
+            }
+            $row += ['address' => null, 'source' => 'declared', 'packages' => [], 'watches' => [], 'internal' => false, 'notes' => '', 'silence_policy' => 'escalate'];
+
+            if (! is_string($row['address']) || trim($row['address']) === '') {
+                throw $fail('`address` must be a non-empty string');
+            }
+            if (! is_string($row['source']) || $row['source'] === '') {
+                throw $fail('`source` must be a non-empty string');
+            }
+            if (! is_bool($row['internal'])) {
+                throw $fail('`internal` must be true or false');
+            }
+            if (! is_string($row['notes'])) {
+                throw $fail('`notes` must be a string');
+            }
+            if (! in_array($row['silence_policy'], Consumer::POLICIES, true)) {
+                throw $fail('`silence_policy` must be one of '.implode(', ', Consumer::POLICIES));
+            }
+            foreach (['packages', 'watches'] as $key) {
+                if (! is_array($row[$key]) || ! array_is_list($row[$key])) {
+                    throw $fail("`{$key}` must be a list");
+                }
+                foreach ($row[$key] as $i => $package) {
+                    if (! is_array($package) || ! self::filled($package['ecosystem'] ?? null) || ! self::filled($package['name'] ?? null)) {
+                        throw $fail("`{$key}` entry {$i} needs a string `ecosystem` and `name`");
+                    }
+                    if ($key === 'packages') {
+                        $package += ['constraint' => '*'];
+                        if (! self::filled($package['constraint'])) {
+                            throw $fail("`packages` entry {$i} has a `constraint` that is not a string");
+                        }
+                        $row[$key][$i] = $package;
+                    }
+                }
+            }
+            $out[] = $row;
+        }
+
+        return $out;
+    }
+
+    private static function filled(mixed $value): bool
+    {
+        return is_string($value) && $value !== '';
     }
 
     /** @return array{created: int, updated: int} */
@@ -95,10 +142,10 @@ final class ConsumerSeed
                 Consumer::query()->create([
                     'address' => $row['address'],
                     'packages' => $row['packages'],
-                    'watches' => $row['watches'] ?? [],
-                    'silence_policy' => 'escalate',
+                    'watches' => $row['watches'],
+                    'silence_policy' => $row['silence_policy'],
                     'whitelisted' => false,
-                    'internal' => $row['internal'] ?? false,
+                    'internal' => $row['internal'],
                     'source' => $row['source'],
                     'census_at' => null,
                     'notes' => $row['notes'],
@@ -117,6 +164,7 @@ final class ConsumerSeed
             foreach ($row['packages'] as $p) {
                 if (! in_array($p['ecosystem'].':'.$p['name'], $known, true)) {
                     $packages[] = $p;
+                    $known[] = $p['ecosystem'].':'.$p['name'];
                 }
             }
             if ($packages !== $existing->packages) {

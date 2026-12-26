@@ -16,6 +16,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+**Consumer action:** configure your members, whitelist and lab URL (below), and
+re-publish the pages (only a comment in `parts/audit.ts` changed).
+
+### Added
+
+- `council.members` (list of rows) and `council.members_file` (env
+  `COUNCIL_MEMBERS_FILE`): the members `council:seed-consumers` adds. A missing
+  or unreadable file, invalid JSON or a bad row throws, naming it, and nothing
+  is seeded.
+- `COUNCIL_GITHUB_AUTHORS`: comma-separated logins for
+  `council.whitelist.github_authors`.
+
+### Changed
+
+- **BREAKING: `council:seed-consumers` seeds nothing until members are
+  configured.** The package no longer ships a member list. List yours in
+  `council.members` or a `COUNCIL_MEMBERS_FILE`. Members already in the database
+  are untouched.
+- **BREAKING: no GitHub author is trusted by default.** An issue goes to the
+  owner unless its author is listed. Set `COUNCIL_GITHUB_AUTHORS` or
+  `COUNCIL_TRUSTED_AUTHORS_FILE`. A config you already published keeps its list.
+- **BREAKING: the default `council.lab_url` is now `APP_URL` + `/council`.** Set
+  `COUNCIL_LAB_URL` if your council is elsewhere.
+- The project field limits moved to `council.member_limits`. A published config
+  that still sets them under `council.members` keeps working; do nothing.
+- Examples in code, docs and tests use neutral names.
+
 ## [0.9.3] - 2026-11-23
 
 **Consumer action:** re-publish the pages
@@ -28,7 +55,7 @@ log's data does not change.
 
 - **The Audit tab on `Council/Show` is readable.** Each event is a row with its
   time, a plain title ("Owner approved with passkey", "Vote: approve from
-  moic"), actor, a status badge and one summary line; the sequence number and
+  app-one"), actor, a status badge and one summary line; the sequence number and
   hash stay visible but quiet. Owner decisions and votes are marked apart from
   system events, and a filter shows All, Decisions, Votes or System. Details are
   collapsed by default and show readable facts (for a step-up: method, action,
@@ -189,7 +216,7 @@ off by default and change nothing until you opt in.
   key `step_up` is reserved. Re-publish the pages
   (`vendor:publish --tag=council-pages --force`) to get the handler.
 - **`council.pages.show_nav` hides the pages' own Changes/Members row.** A
-  host that renders the council pages inside its own navigation (fancy-labs
+  host that renders the council pages inside its own navigation (a host lab
   does) saw that row as a duplicate of its menu. Every page now takes a
   `showNav` prop, sent from the new config key (env
   `COUNCIL_PAGES_SHOW_NAV`); when it is `false` the row is not drawn. The
@@ -226,17 +253,17 @@ nothing. No migration, no page re-publish.
 
 ## [0.7.1] - 2026-11-10
 
-**Consumer action:** none for Fancy's councils; the defaults are unchanged. A
+**Consumer action:** none for councils on the default rule; the defaults are unchanged. A
 council for any other estate should set `council.census.first_party` (and
 `council.census.publisher`), or every census keeps none of its packages. No
 migration, no page re-publish.
 
 ### Fixed
-- **The census first-party rule is host configuration, not Fancy's names.**
+- **The census first-party rule is host configuration, not the publisher's names.**
   `CensusParser` hard-coded `particle-academy/*` (Composer),
   `@particle-academy/*` (npm) and `fancy-*` (PyPI), so another estate's council
-  dropped all of its own packages as `not_first_party`: in Prism's council its
-  PyPI distributions (`prism-ai-core` among them) and `prism-conformance`. The
+  dropped all of its own packages as `not_first_party`: in one host's council its
+  PyPI distributions (`example-ai-core` among them) and `example-conformance`. The
   rule is now `council.census.first_party`, per ecosystem, a list of `patterns`
   (an exact name or a literal prefix with one trailing `*`, never a regex) plus
   optional exact `names`. Unset, it is exactly the old rule. It is validated
@@ -376,7 +403,7 @@ Nothing else changes until the owner removes a member.
   conflict. A reply to it afterwards is stored as `invalid` with problem
   `petition_withdrawn`. The clerk's `council:petitions` queue skips it. Petitions
   in closed rounds are history and stay exactly as tallied.
-- **PS Mapper** (`b-mo-fluid@ps-mapper`) is seeded as a declared member of
+- **App Six** (`app-six@example-six`) is seeded as a declared member of
   `react-fancy`, `fancy-compliance-ui`, `particle-academy/fancy-compliance` and
   `agent-integrations` (owner, 2026-11-08; the only consumer of
   `fancy-compliance-ui`).
@@ -388,7 +415,7 @@ Nothing else changes until the owner removes a member.
   existing row is changed.
 
 ### Removed
-- `tribeshare@tribetrip` is no longer in the consumer seed (removed from the
+- `app-seven@example-seven` is no longer in the consumer seed (removed from the
   council by the owner, 2026-11-08). Re-seeding never deletes, so an existing
   install keeps the row until the owner removes it in the lab.
 
@@ -629,7 +656,7 @@ version (it ignores the new props), it just lacks both.
   every ability (view, owner, feed); everyone else gets none. Emails are
   compared trimmed and case-insensitively, and **an empty list allows nobody**.
   It also defines a `council-owner` Gate unless the host already has one. These
-  are the semantics fancy-labs built for itself, so a host doing the same can
+  are the semantics a host lab built for itself, so a host doing the same can
   switch to this and drop its own class. A host that registers its own hook
   with `Council::authorizeUsing()`, or none, is unaffected: `council.owners` is
   read only by the opt-in authorizer. Note for a host that already publishes
@@ -676,7 +703,7 @@ and verified, not required. Nothing to migrate; this is the first version.
   migrations, JSON-schema structural diff, CHANGELOG `Deprecated`/`Removed`
   and `BREAKING`, new `@deprecated`, release-notes and commit
   `BREAKING CHANGE:`, and committed `.council/surface/*.json` snapshots for
-  everything else (how Prism's classes plug in). Waivers for dev-only, test
+  everything else (how custom classes plug in). Waivers for dev-only, test
   fixtures and internal paths are listed, never counted. Exits 0 always;
   `--strict` refuses until Phase 3.
 - **The ledger** (Laravel): Changes, rounds, petitions, votes, consumers,
@@ -703,9 +730,9 @@ and verified, not required. Nothing to migrate; this is the first version.
 - A JSON API and two Inertia pages built from react-fancy (Changes list,
   Change detail with rounds, votes, audit, owner actions and the silence-policy
   editor), behind a host authorization hook that denies everything by default.
-- The Overwatch feed: `feed.v1` pull endpoint and a signed webhook push with
+- The aggregator feed: `feed.v1` pull endpoint and a signed webhook push with
   backoff and dead-letter.
-- A consumer seed: MOIC with its declared Prism set, and the Fancy consumers
+- A consumer seed: App One with its declared package set, and the Fancy consumers
   from the design, `escalate` by default.
 
 ### Fixed

@@ -2,12 +2,12 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://github.com/Particle-Academy/change-council/resources/schema/feed.v1.json",
     "title": "change-council feed v1",
-    "description": "The Overwatch feed: audit events after a cursor plus a snapshot of each Change they touched. Read-only. Additive changes (a new event type, an optional field, a new state or class) stay v1; removing or renaming anything is feed.v2, served beside v1. Reply free text is never in the feed.",
+    "description": "The aggregator feed: audit events after a cursor plus a snapshot of each Change they touched. Read-only. Additive changes (a new event type, an optional field, a new state or class) stay v1; removing or renaming anything is feed.v2, served beside v1. Reply free text is never in the feed.",
     "type": "object",
     "required": ["schema", "origin", "cursor", "events", "changes"],
     "properties": {
         "schema": { "const": "change-council/feed.v1" },
-        "origin": { "type": "string", "description": "The ledger that produced this page (one per lab), e.g. fancy, prism." },
+        "origin": { "type": "string", "description": "The ledger that produced this page (one per lab)." },
         "cursor": { "type": "integer", "minimum": 0, "description": "Pass as ?since= to get the next page. Equal to the request's since when there is nothing new." },
         "events": { "type": "array", "items": { "$ref": "#/$defs/event" } },
         "changes": { "type": "array", "items": { "$ref": "#/$defs/change" } }

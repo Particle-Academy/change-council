@@ -6,7 +6,7 @@ namespace ChangeCouncil\Petitions;
 
 /**
  * The clerk's raw `agentinbox send` tool result, read at all three refusal
- * depths (the lesson of tynn.sh and flabs' GenieAgentInbox):
+ * depths (a lesson from earlier inbox clients):
  *
  *   1. a JSON-RPC `error`
  *   2. `result.isError`
